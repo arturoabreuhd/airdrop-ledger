@@ -1,0 +1,93 @@
+{
+ "programs": 27,
+ "paid": 12,
+ "not_yet": 11,
+ "dead": 4,
+ "base_yes": 2,
+ "base_depends": 4,
+ "base_no": 6,
+ "cheap_yes": 2,
+ "cheap_depends": 7,
+ "cheap_no": 3,
+ "base_depends_rows": [
+  "Aevo",
+  "Drift",
+  "Avantis",
+  "Zeta"
+ ],
+ "cheap_depends_rows": [
+  "Aevo",
+  "Drift",
+  "Avantis",
+  "Lighter",
+  "edgeX",
+  "SynFutures",
+  "Zeta"
+ ],
+ "beats_base_as_published": 5,
+ "beats_cheap_as_published": 7,
+ "median_paid_only": 373.0,
+ "median_paid_plus_excluded_paid_as_0": 114.5,
+ "excluded_paid_counted": [
+  "Backpack",
+  "Bluefin",
+  "ZKX",
+  "MYX",
+  "KiloEx",
+  "Derive",
+  "VOOI",
+  "Aark Digital"
+ ],
+ "median_excluding_not_yet": 268.5,
+ "by_tge_year": {
+  "2024": {
+   "n": 6,
+   "base_yes": 1,
+   "base_depends": 3,
+   "cheap_yes": 1,
+   "cheap_depends": 4,
+   "usd_per_m_30d": [
+    178,
+    212,
+    325,
+    1964,
+    2488,
+    18203
+   ]
+  },
+  "2025": {
+   "n": 3,
+   "base_yes": 1,
+   "base_depends": 1,
+   "cheap_yes": 1,
+   "cheap_depends": 2,
+   "usd_per_m_30d": [
+    329,
+    4917,
+    6237
+   ]
+  },
+  "2026": {
+   "n": 3,
+   "base_yes": 0,
+   "base_depends": 0,
+   "cheap_yes": 0,
+   "cheap_depends": 1,
+   "usd_per_m_30d": [
+    29,
+    51,
+    417
+   ]
+  }
+ },
+ "facts": [
+  "Paid airdrops ranged from 29 (Paradex) to 18,203 (Hyperliquid) USD per 1 M at day 30; 7 of 12 paid less than 1,000.",
+  "Beat the base fee cost under every declared alternative: Hyperliquid, Aster; of these, Aster is an upper bound or `low` confidence.",
+  "Of the 4 paid programs whose allocation went to traders only (Hyperliquid, Lighter, GRVT, Orderly), 1 beat the base cost under every alternative.",
+  "Of the 6 paid programs with more than 200 B USD of volume in the points window, 1 beat the base cost under every alternative (Hyperliquid).",
+  "Days with no value in the volume series inside the window (counted as zero): Aster 12, Zeta 7.",
+  "2024: 6 paid; beat base: 1 yes, 3 depends; beat cheap: 1 yes, 4 depends.",
+  "2025: 3 paid; beat base: 1 yes, 1 depends; beat cheap: 1 yes, 2 depends.",
+  "2026: 3 paid; beat base: 0 yes, 0 depends; beat cheap: 0 yes, 1 depends."
+ ]
+}

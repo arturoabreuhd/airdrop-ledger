@@ -1,0 +1,29 @@
+# Weekly re-check: re-downloads prices into an untracked cache, re-derives every price in
+# data/derived.csv and compares, and uploads tables/today.csv (value at today's prices) as an artifact.
+# It commits nothing. DISABLED on purpose: runs only when started by hand (workflow_dispatch).
+# To enable the weekly run, uncomment the `schedule` block below.
+name: weekly-recheck
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "17 6 * * 1"   # Mondays 06:17 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch prices (free DefiLlama coins API, no key) into cache/
+        run: python3 scripts/fetch_prices.py --all
+      - name: Re-derive prices and compare with data/derived.csv
+        run: python3 scripts/build_tables.py --check
+      - name: Write tables/today.csv
+        run: python3 scripts/build_tables.py --today
+      - uses: actions/upload-artifact@v4
+        with:
+          name: today
+          path: tables/today.csv

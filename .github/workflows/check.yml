@@ -1,0 +1,16 @@
+# Runs on every pull request: data must be sourced, tables must match data/, tests must pass.
+# No network, no secrets. (Pin actions/checkout to a commit SHA before relying on this.)
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/build_tables.py --check
+      - run: python3 -m unittest discover -s tests -v
