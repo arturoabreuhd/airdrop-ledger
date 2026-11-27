@@ -9,7 +9,7 @@ You answer one question: **for each 1 M USD traded during a points program, how 
 
 ## 0. Scope: check it first
 
-Use this skill for **perpetual-futures (derivatives) DEX points programs where trading volume is a main criterion.**
+Use this skill for **points programs on perpetual-futures (derivatives) DEXs.** Whether points tracked trading volume is shown per row (`volume_criterion` in `data/programs.csv`): for most paid rows no page states it, so say so when you compare a volume-based program with them.
 
 Outside that scope, say so in your first sentence. Then either stop, or run the arithmetic only if the user insists, labelled "outside the dataset's scope":
 - spot DEX, NFT, testnet, social-task, staking or restaking airdrops;
@@ -44,14 +44,14 @@ Write the URL or document next to every number. If a number has no source, call 
 
 ```bash
 python3 scripts/usd_per_million.py --tokens-m 250 --price 1.719 --volume-m 1307421 --taker-fee-bps 0
-# -> usd_per_m: 329; cost_base_range: 250-750; cost_cheap_range: 100-450; verdict_base: can't tell
+# -> usd_per_m: 329; cost_base_range: 0-750; cost_cheap_range: 0-450; verdict_base: can't tell
 
 python3 scripts/usd_per_million.py --points-share 0.30 --supply-m 1000 --points-so-far 8e6 \
   --points-per-week 200000 --volume-30d-m 20000 --taker-fee-bps 2 --weeks-to-tge 26
 # -> breakeven_fdv_m_base: 821; breakeven_fdv_m_cheap: 339  (an invented program)
 ```
 
-Add `--unlocked-pct` when part of the allocation is locked. The calculator's verdicts (`yes` / `no` / `can't tell`) vary the cost assumptions only; run it once per alternative of your own inputs and report the range. A scenario uses today's points-per-volume rate, while dataset rows are averages over a whole window; say so when you compare them. The calculator rejects impossible inputs with a message, for example a price of 0, a non-finite number or a points share above 1. Fix the input; do not work around the check.
+Add `--unlocked-pct` when part of the allocation is locked. The calculator's verdicts (`yes` / `no` / `can't tell`) vary the cost assumptions and halve the value (limit 2), as the table does; your other inputs are not varied, so run it once per alternative and report the range. A scenario uses today's points-per-volume rate, while dataset rows are averages over a whole window; say so when you compare them. The calculator rejects impossible inputs with a message, for example a price of 0, a non-finite number or a points share above 1. Fix the input; do not work around the check.
 
 How the numbers are built:
 - `USD per 1 M = tokens to points × unlocked share × price ÷ volume in millions`.

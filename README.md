@@ -25,42 +25,42 @@ A small, sourced record of perp-DEX points programs, a script that rebuilds ever
 5. **Mixed allocations.** Where a source shows that the allocation also paid non-traders (`upper_bound = yes`, bold in the table), the figure is an upper bound for a trader. Ranges: varied (`mixed`). Where no source shows other recipients, none is assumed. Ranges: not varied (`other_recipients`).
 6. **Incomplete volume.** Aevo's options volume and Drift's early months are missing from their series, and some series have days without a value. Ranges: varied (`incomplete`).
 7. **Unlocks.** Where the unlocked share is an assumption, it is varied from 0 to 100 %. Ranges: varied (`unlock`).
-8. **Fees.** Venue fees come from archived fee pages of the period where found. The hedge leg uses Hyperliquid's fee schedules. Slippage, the hedge spread and the maker-fee stand-in are assumptions. Ranges: varied (`fee`, `maker`, `slippage`, `hedge`).
+8. **Fees.** Venue fees come from archived fee pages of the period where found; a fee read from a current, undated page is labelled an assumption. The hedge leg uses Hyperliquid's fee schedules and a zero-fee venue. Slippage, the hedge spread and the maker-fee stand-in are assumptions. Ranges: varied (`fee`, `maker`, `slippage`, `hedge`).
 9. **Wash trading in the volume.** Some venues' volume was publicly questioned (Aevo around its airdrop). Inflated volume lowers USD per 1 M; the series are used as published. Ranges: not varied (`wash`).
 10. **Points are not volume.** For several rows no loaded page states that points were earned by volume (generated list below). Ranges: not varied (`proportionality`).
 11. **Secondary pages.** Some inputs come from press or aggregator pages, labelled `secondary:` in the source field. Ranges: not varied (`secondary`).
-12. **Selection.** Candidates were gathered by hand from public airdrop lists, press and four rounds of blind review. The lists are not a census. Ranges: not varied (`selection`).
+12. **Selection.** Candidates were gathered by hand from public airdrop lists, press and five rounds of blind review. The lists are not a census. Ranges: not varied (`selection`).
 13. **Censoring.** Programs with no token yet **have not paid yet**; some may. They are in no median.
 
 ## Rules applied to every row
 
 **Inclusion rule** (code: `classify()` in `scripts/build_tables.py`; `--check` fails if any row of `data/programs.csv` or `data/excluded.csv` is not where it puts it).
 - **Candidate:** a perp DEX (`product = perp_dex`) whose points or activity programme pays a new token or has not paid yet, unless a source says the points did not come from trading. A programme paid in an existing token, or by a broader product, is not a candidate.
-- A candidate that paid a new token is **in the table** if it passes four tests: **allocation source** (a URL for the allocation), **TGE source** (a date and a URL), **price series** (a series in DefiLlama's free coins API) and **volume series** (one of the series read on 2026-11-25, or a venue's own public data). A page counts whether it is official or secondary; secondary pages are labelled and lower the row's `confidence`. Conflicting sources do not exclude: they become declared alternatives.
-- Each test gives **pass**, **fail** or **not checked**. A candidate with any fail or any not checked is in `data/excluded.csv`; the generated table below lists which.
+- A candidate that paid a new token is **in the table** if it passes four tests: **allocation source** (a URL for the allocation), **TGE source** (a date and a URL), **price series** (a series in DefiLlama's free coins API) and **volume series** (one of the series read on 2026-11-25, or a venue's own public data). A page counts whether it is official or secondary; secondary pages are labelled (see "Sources"), and a row with a secondary or assumed required source cannot be `confidence = high`. Conflicting sources do not exclude: they become declared alternatives.
+- Each test gives **pass**, **fail** or **not checked**. The volume test passes only with a sum in `data/derived.csv`; for an excluded candidate it is `none` (a search found no series this repo may use) or `unchecked`. A candidate with any fail or any not checked is in `data/excluded.csv`; the generated table below lists which.
 - A candidate with no token yet is a `not_yet` row; one that shut down or cancelled its token is `dead`, or `paid_unknown` if it paid something of undisclosed size.
 
 **Window rule.** Start = the start date stated on a loaded page, or one computed from stated dates (Orderly's weekly epochs), otherwise the first day of the volume series. End = the earlier of the stated end or snapshot date and the day before the TGE; a snapshot at 00:00 UTC on a day ends the window the day before. A different window stated by another source is kept as an alternative (`window_alt`).
 
-**Sources.** `--check` fails if a required source field of a row has no URL, if any CSV line has the wrong number of fields, if a window does not end before its TGE, or if any generated file or block is stale. A URL shows where a fact was looked for. A field that starts with `assumption:` means no page states the value and the URL shows where it was looked for; one that starts with `secondary:` means the value comes from a press or aggregator page. `--check` prints how many of each. A fee labelled `assumption` requires `confidence = low`.
+**Sources.** `--check` fails if a required source field of a row has no URL, if any CSV line has the wrong number of fields, if a window does not end before its TGE, or if any generated file or block is stale. A URL shows where a fact was looked for. A field that starts with `assumption:` means no page states the value and the URL shows where it was looked for; one that starts with `secondary:` means the value comes from a press or aggregator page. Every cited host is classed as official or secondary in `scripts/build_tables.py`; `--check` fails on an unclassed host, on a field whose URLs are all secondary and that has no label, and on a venue fee that is neither from an archived page nor labelled `assumption`. It also fails on a token count or fee below zero, an unlock outside 0 to 100 %, and an alternative window without its own sum or not ending before the TGE. `--check` prints how many fields carry each label. A fee labelled `assumption` requires `confidence = low`.
 
 ## What the data shows
 
 <!-- TABLE:START -->
 | Program | TGE | Tokens to points (share liquid by day 30) | Volume in points window | Price: first-day close → day-30 mean (USD) | **USD per 1 M, day 30** | Range | Fee cost per 1 M, base: point (range) | Fee cost per 1 M, cheap: point (range) | Beats base? | Beats cheap? | Confidence |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| **Aevo** | 2024-03-13 | 30 M AEVO | 32.3 B ³ | 3.23 → 2.116 | **1,964** | 0–4,008 | 1,400 (1,050–1,550) | 750 (600–950) | can't tell | can't tell | low |
-| **Drift** | 2024-05-16 | 120 M DRIFT | 22.0 B ³ | 0.2765 → 0.4561 | **2,488** | 0–2,488 | 850 (500–1,750) | 250 (100–1,250) | can't tell | can't tell | low |
-| **Zeta** | 2024-06-27 | 70 M ZEX | 8.6 B ³ | 0.1878 → 0.04002 | **325** | 0–1,745 | 1,100 (250–1,750) | 450 (100–1,250) | can't tell | can't tell | low |
-| Orderly | 2024-08-26 | 92 M ORDER | 66.6 B | 0.2072 → 0.1536 | **212** | 87–286 | 900 (250–1,350) | 370 (100–930) | can't tell | can't tell | low |
-| **Hyperliquid** | 2024-11-29 | 310 M HYPE | 457.1 B | 6.51 → 26.84 | **18,203** | 1,766–45,913 | 950 (500–1,100) | 350 (100–650) | yes | yes | medium |
-| **SynFutures** | 2024-12-06 | 750 M F | 221.4 B | 0.1058 → 0.05253 | **178** | 0–358 | 900 (550–1,050) | 250 (100–450) | no | can't tell | low |
-| **Avantis** | 2025-09-09 | 125 M AVNT | 20.6 B | 0.2282 → 0.8099 | **4,917** | 0–5,033 | 1,200 (850–1,350) | 850 (700–1,050) | can't tell | can't tell | low |
-| **Aster** | 2025-09-17 | 704 M ASTER | 140.9 B ³ | 0.6309 → 1.248 | **6,237** | 0–6,237 | 950 (250–1,450) | 350 (100–1,010) | can't tell | can't tell | low |
-| Lighter | 2025-12-30 | 250 M LIT | 1,307.4 B | 2.729 → 1.719 | **329** | 154–522 | 600 (250–850) | 250 (100–530) | can't tell | can't tell | medium |
-| **Paradex** | 2026-03-05 | 250 M DIME | 229.4 B | 0.07219 → 0.02691 | **29** | 0–94 | 600 (250–1,200) | 250 (100–810) | no | no | medium |
-| **edgeX** | 2026-03-31 | 300 M EDGE | 882.7 B | 0.6567 → 1.227 | **417** | 0–417 | 980 (250–1,510) | 402 (100–1,058) | can't tell | can't tell | low |
-| GRVT | 2026-07-30 | 280 M GRVT (40 %) | 367.4 B | 0.2444 → 0.1685 | **51** | 0–186 | 1,100 (250–1,750) | 550 (100–1,250) | no | can't tell | low |
+| **Aevo** | 2024-03-13 | 30 M AEVO | 32.3 B ³ | 3.23 → 2.116 | **1,964** | 0–4,008 | 1,400 (800–1,550) | 750 (500–950) | can't tell | can't tell | low |
+| **Drift** | 2024-05-16 | 120 M DRIFT | 22.0 B ³ | 0.2765 → 0.4561 | **2,488** | 0–2,488 | 850 (250–1,750) | 250 (0–1,250) | can't tell | can't tell | low |
+| **Zeta** | 2024-06-27 | 70 M ZEX | 8.6 B ³ | 0.1878 → 0.04002 | **325** | 0–1,745 | 1,100 (0–1,750) | 450 (0–1,250) | can't tell | can't tell | low |
+| Orderly | 2024-08-26 | 92 M ORDER | 66.6 B | 0.2072 → 0.1536 | **212** | 87–286 | 900 (0–1,350) | 370 (0–930) | can't tell | can't tell | low |
+| **Hyperliquid** | 2024-11-29 | 310 M HYPE | 457.1 B | 6.51 → 26.84 | **18,203** | 1,766–45,913 | 950 (250–1,100) | 350 (0–650) | yes | yes | medium |
+| **SynFutures** | 2024-12-06 | 750 M F | 221.4 B | 0.1058 → 0.05253 | **178** | 0–358 | 900 (300–1,050) | 250 (0–450) | can't tell | can't tell | low |
+| **Avantis** | 2025-09-09 | 125 M AVNT | 20.6 B | 0.2282 → 0.8099 | **4,917** | 0–5,033 | 1,200 (600–1,350) | 850 (600–1,050) | can't tell | can't tell | low |
+| **Aster** | 2025-09-17 | 704 M ASTER | 140.9 B ³ | 0.6309 → 1.248 | **6,237** | 0–6,237 | 950 (0–1,450) | 350 (0–1,010) | can't tell | can't tell | low |
+| Lighter | 2025-12-30 | 250 M LIT | 1,307.4 B | 2.729 → 1.719 | **329** | 154–522 | 600 (0–1,030) | 250 (0–674) | can't tell | can't tell | low |
+| **Paradex** | 2026-03-05 | 250 M DIME | 229.4 B | 0.07219 → 0.02691 | **29** | 0–94 | 600 (0–1,200) | 250 (0–810) | can't tell | can't tell | low |
+| **edgeX** | 2026-03-31 | 300 M EDGE | 882.7 B | 0.6567 → 1.227 | **417** | 0–417 | 980 (0–1,510) | 402 (0–1,058) | can't tell | can't tell | low |
+| GRVT | 2026-07-30 | 280 M GRVT (40 %) | 367.4 B | 0.2444 → 0.1685 | **51** | 0–186 | 1,100 (0–1,750) | 550 (0–1,250) | can't tell | can't tell | low |
 | *11 with no token yet: Extended, Ethereal (Meridian), Ostium, Pacifica, Vest, Hibachi, Reya, Bullpen, Nado, Variational, AFX* | — | — | — | — | **0 so far** | — | — | — | not yet | not yet | — |
 | *3 shut down or cancelled with no payout: Satori, Dango, Perennial* | — | — | — | — | **0** | — | — | — | no | no | — |
 | *1 cancelled the token and paid something of undisclosed size: StandX* | — | — | — | — | unknown | — | — | — | can't tell | can't tell | — |
@@ -71,7 +71,7 @@ Range = lowest and highest USD per 1 M over every combination of the inputs list
 
 Of the 27 programs in `data/programs.csv`, **12 have paid**, **11 have not paid yet**, **3 shut down or cancelled with no payout** and **1 paid something of undisclosed size**.
 
-**Headline:** of the 12 programs that paid, **1** beat the base fee cost at every combination (Hyperliquid), **3** did not beat it at any, and for **8** the data can't tell (the weakest yes: Hyperliquid, lowest value 1,766 against a highest cost of 1,100). Against the optimistic cheap cost: **1** beat the cheap cost at every combination (Hyperliquid), **1** did not beat it at any, and for **10** the data can't tell (the weakest yes: Hyperliquid, lowest value 1,766 against a highest cost of 650). With every input at its point value, as published: 5 and 7. The point counts are not a finding; the yes and no rows are.
+**Headline:** of the 12 programs that paid, **1** beat the base fee cost at every combination (Hyperliquid), **0** did not beat it at any, and for **11** the data can't tell (the weakest yes: Hyperliquid, lowest value 1,766 against a highest cost of 1,100). Against the optimistic cheap cost: **1** beat the cheap cost at every combination (Hyperliquid), **0** did not beat it at any, and for **11** the data can't tell (the weakest yes: Hyperliquid, lowest value 1,766 against a highest cost of 650). With every input at its point value, as published: 5 and 7. The point counts are not a finding; the yes and no rows are.
 
 What the ranges vary:
 - `tokens`: the token count, where a source gives another (`tokens_alt_m`).
@@ -84,7 +84,7 @@ What the ranges vary:
 - `fee`: the venue fee: other sourced fees (`fee_alt_bps`), and 0 to 2x for a fee labelled `assumption`.
 - `maker`: 0 to 2x the 40 % maker stand-in where no maker fee is sourced.
 - `slippage`: slippage, an assumption: 0 to 2x.
-- `hedge`: the hedge fee over Hyperliquid's sourced schedules, and the hedge spread, an assumption, 0 to 2x.
+- `hedge`: the hedge venue and fee: Hyperliquid's sourced schedules and a zero-fee venue, and the hedge spread, an assumption, 0 to 2x.
 
 What they do not vary:
 - `volume_read`: a wrong volume sum: the sums cannot be re-checked without DefiLlama's paid API or permission (limit 1).
@@ -113,20 +113,20 @@ Facts computed from the table:
 |---|---|---|---|---|
 | Backpack | new token | excluded | volume series | price series |
 | Bluefin | new token | excluded | volume series | price series |
-| ZKX | new token | excluded | price series, volume series | allocation source, TGE source |
-| MYX | new token | excluded | volume series | — |
+| ZKX | new token | excluded | price series | allocation source, TGE source, volume series |
+| MYX | new token | excluded | — | volume series |
 | Jupiter (Jupuary 2025) | existing token | not a candidate | candidate definition: not a perp DEX; rewards in an existing token | — |
 | dYdX v4 | existing token | not a candidate | candidate definition: rewards in an existing token | — |
 | Kinto | new token | not a candidate | candidate definition: not a perp DEX | — |
-| KiloEx | new token | excluded | TGE source, volume series | — |
+| KiloEx | new token | excluded | TGE source | volume series |
 | Derive | new token | excluded | volume series | allocation source, TGE source, price series |
 | Parcl | new token | not a candidate | candidate definition: a source says points did not come from trading | — |
 | ApeX Omni | existing token | not a candidate | candidate definition: rewards in an existing token | — |
-| VOOI | new token | excluded | volume series | TGE source, price series |
-| LogX | new token | excluded | volume series | TGE source, price series |
-| Aark Digital | new token | excluded | allocation source, volume series | TGE source, price series |
+| VOOI | new token | excluded | — | TGE source, price series, volume series |
+| LogX | new token | excluded | — | TGE source, price series, volume series |
+| Aark Digital | new token | excluded | allocation source | TGE source, price series, volume series |
 
-9 of the 9 excluded candidates with a new token fail the volume series test. That test is a property of this repo's data access (one of the series read on 2026-11-25, or a venue's own public data), not of the programme.
+Of the 9 excluded candidates with a new token, 3 fail the volume series test (a search found no series this repo may use) and for 6 it was not checked. The test passes only with a sum in `data/derived.csv`, which needs one of the series read on 2026-11-25 or a venue's own public data: it is a property of this repo's data access, not of the programme.
 Named in review and not evaluated (9): RollX, DESK, Merkle Trade, Polynomial, IntentX, Storm Trade, BSX, Drift FUEL, Decibel (`data/not_evaluated.csv`). The lists are not a census.
 <!-- EXCLUDED:END -->
 
@@ -151,14 +151,14 @@ python3 scripts/usd_per_million.py --tokens-m 250 --price 1.719 --volume-m 13074
 ```
 usd_per_m: 329
 cost_base_per_m: 600
-cost_base_range: 250-750
+cost_base_range: 0-750
 cost_cheap_per_m: 250
-cost_cheap_range: 100-450
+cost_cheap_range: 0-450
 verdict_base: can't tell
 verdict_cheap: can't tell
 unlocked_pct: 100.0
 mode: known_airdrop
-note: the verdicts vary the cost assumptions only; run once per alternative of your own inputs
+note: the verdicts vary the cost assumptions and halve the value (README limit 2); your other inputs are not varied: run once per alternative
 ```
 
 **Calculator: a program with no token yet.** This program is invented: 30 % of a 1,000 M supply goes to points, 8 M points so far, 200,000 per week, 20,000 M USD of volume in the last 30 days, and 26 more weeks before TGE.
@@ -170,7 +170,7 @@ python3 scripts/usd_per_million.py --points-share 0.30 --supply-m 1000 --points-
 ```
   FDV      200 M ->     195 USD per 1 M volume  (base: no, cheap: can't tell)
   FDV      500 M ->     487 USD per 1 M volume  (base: can't tell, cheap: can't tell)
-  FDV    1,000 M ->     974 USD per 1 M volume  (base: yes, cheap: yes)
+  FDV    1,000 M ->     974 USD per 1 M volume  (base: can't tell, cheap: can't tell)
   FDV    2,000 M ->   1,948 USD per 1 M volume  (base: yes, cheap: yes)
 breakeven_fdv_m_base: 821
 breakeven_fdv_m_cheap: 339

@@ -23,6 +23,18 @@ URL = re.compile(r"https?://[^\s;,]+\.[^\s;,]+")
 DERIVED_COLS = ["program", "volume_usd_m", "volume_alt_usd_m", "days_missing_in_window", "window_slice_sha256", "price_first_day_close",
                 "first_day", "price_30d_mean", "price_30d_close", "closes_in_30d_mean", "prices_sha256"]
 STATUSES = ("paid", "not_yet", "dead", "paid_unknown")
+# Every host cited in a source field must be in one of these two lists (--check fails otherwise). A field whose URLs are
+# all on SECONDARY_HOSTS must start with "secondary:" (or "assumption:"). web.archive.org counts as the archived host.
+# defillama.com is cited only as the volume data's origin and counts as neither.
+OFFICIAL_HOSTS = {"aark-digital.gitbook.io", "docs.aevo.xyz", "docs.asterdex.com", "docs.avantisfi.com", "docs.drift.trade",
+                  "docs.synfutures.com", "edgex-1.gitbook.io", "grvt.gitbook.io", "hyperliquid.gitbook.io", "www.parcl.co",
+                  "docs.lighter.xyz", "docs.paradex.trade", "docs.vooi.io", "help.grvt.io", "orderly.network", "learn.bluefin.io",
+                  "logxtrade.substack.com", "www.derive.xyz", "www.drift.trade"}
+SECONDARY_HOSTS = {"airdrops.io", "bitrss.com", "chainwire.org", "chaoslabs.xyz", "coinspeaker.com", "crypto.news", "cryptoast.fr",
+                   "cryptobriefing.com", "decrypt.co", "dropstab.com", "forklog.com", "phemex.com", "prnewswire.co.uk", "www.binance.com",
+                   "www.bitget.com", "www.coindesk.com", "www.coingecko.com", "www.coinperps.com", "www.kucoin.com", "www.rootdata.com",
+                   "www.theblock.co", "www.dlnews.com"}
+DATA_HOSTS = {"defillama.com"}
 TESTS = ("allocation source", "TGE source", "price series", "volume series")
 FIRST_DAY_TOLERANCE_H = 6
 DAY30 = (27, 33)
@@ -40,7 +52,7 @@ VARIED = [
     ("fee", "the venue fee: other sourced fees (`fee_alt_bps`), and 0 to 2x for a fee labelled `assumption`"),
     ("maker", "0 to 2x the 40 % maker stand-in where no maker fee is sourced"),
     ("slippage", "slippage, an assumption: 0 to 2x"),
-    ("hedge", "the hedge fee over Hyperliquid's sourced schedules, and the hedge spread, an assumption, 0 to 2x"),
+    ("hedge", "the hedge venue and fee: Hyperliquid's sourced schedules and a zero-fee venue, and the hedge spread, an assumption, 0 to 2x"),
 ]
 NOT_VARIED = [
     ("volume_read", "a wrong volume sum: the sums cannot be re-checked without DefiLlama's paid API or permission (limit 1)"),
@@ -213,6 +225,24 @@ def label(v):
     return ""
 
 
+def hosts(v):
+    """Hosts of the URLs in a field; an archived page counts as the host it archives."""
+    out = []
+    for m in re.finditer(r"https?://(?:web\.archive\.org/web/\d+/https?://)?([^/\s;,]+)", v):
+        out.append(m.group(1).lower())
+    return out
+
+
+def source_problems(where, field, v):
+    hs = hosts(v)
+    bad = [f"{where}.{field}: host {h} is in neither OFFICIAL_HOSTS nor SECONDARY_HOSTS" for h in hs
+           if h not in OFFICIAL_HOSTS | SECONDARY_HOSTS | DATA_HOSTS]
+    fact = [h for h in hs if h not in DATA_HOSTS]
+    if fact and all(h in SECONDARY_HOSTS for h in fact) and not label(v):
+        bad.append(f"{where}.{field}: every URL is a press or aggregator page, so it must start with 'secondary:'")
+    return bad
+
+
 def is_date(v):
     try:
         dt.date.fromisoformat(v)
@@ -229,9 +259,10 @@ def evidence(r, derived):
         price = "yes" if d.get("price_30d_mean") else "no"
     else:
         reward, price = r["reward"], r["price_series"]
+    vol = "yes" if derived.get(r["program"], {}).get("volume_usd_m") else r.get("volume_series", "none")
     return {"product": r["product"], "reward": reward, "volume_criterion": r["volume_criterion"],
             "allocation_source": r["allocation_source"], "tge_date": r["tge_date"], "tge_source": r["tge_source"],
-            "price_series": price, "volume_series": "yes" if derived.get(r["program"], {}).get("volume_usd_m") else "no"}
+            "price_series": price, "volume_series": vol}
 
 
 def _test(value_ok, v):
@@ -254,7 +285,7 @@ def classify(e):
     res = {"allocation source": _test(has_url(e["allocation_source"]), e["allocation_source"]),
            "TGE source": _test(is_date(e["tge_date"]) and has_url(e["tge_source"]), e["tge_source"]),
            "price series": _test(e["price_series"] == "yes", e["price_series"]),
-           "volume series": "pass" if e["volume_series"] == "yes" else "fail"}
+           "volume series": _test(e["volume_series"] == "yes", e["volume_series"])}
     failed = [t for t in TESTS if res[t] == "fail"]
     unchecked = [t for t in TESTS if res[t] == "unchecked"]
     return ("table" if not failed and not unchecked else "excluded"), failed, unchecked
@@ -289,26 +320,46 @@ def problems(rows, excluded=None, not_evaluated=None, derived=None):
         for k in need:
             if not has_url(r[k]):
                 bad.append(f"{r['program']}.{k} (needs a URL)")
+        for k in r:
+            if k.endswith("_source"):
+                bad += source_problems(r["program"], k, r[k])
+        if r["status"] == "paid" and r["confidence"] == "high" and any(label(r[k]) for k in need):
+            bad.append(f"{r['program']}.confidence: high needs every required source official and stated")
         if r["status"] != "paid":
             continue
+        try:
+            nums = {k: float(r[k]) for k in ("tokens_to_points_m", "unlocked_by_30d_pct", "taker_fee_bps")}
+            alts = floats(r["tokens_alt_m"]) + floats(r["fee_alt_bps"]) + ([float(r["maker_fee_bps"])] if r["maker_fee_bps"] else [])
+        except ValueError:
+            bad.append(f"{r['program']}: a numeric field is not a number"); continue
+        if not (nums["tokens_to_points_m"] > 0 and 0 < nums["unlocked_by_30d_pct"] <= 100 and nums["taker_fee_bps"] >= 0
+                and all(math.isfinite(x) for x in list(nums.values()) + alts) and all(x > 0 for x in floats(r["tokens_alt_m"]))
+                and all(x >= 0 for x in floats(r["fee_alt_bps"]) + alts)):
+            bad.append(f"{r['program']}: tokens must be > 0, unlock in (0, 100], fees >= 0, all finite")
+        if not (label(r["fee_source"]) == "assumption" or "web.archive.org" in r["fee_source"]):
+            bad.append(f"{r['program']}.fee_source: a fee from a current, undated page must be labelled 'assumption:' (README limit on fees)")
         if r["upper_bound"] not in ("yes", "no") or r["volume_incomplete"] not in ("yes", "no"):
             bad.append(f"{r['program']}.upper_bound/volume_incomplete must be yes or no")
         if r["trader_share_min"] and (r["upper_bound"] != "yes" or not 0 < float(r["trader_share_min"]) <= 1):
             bad.append(f"{r['program']}.trader_share_min needs upper_bound = yes and a value in (0, 1]")
         if label(r["fee_source"]) == "assumption" and r["confidence"] != "low":
             bad.append(f"{r['program']}.confidence (assumed fee requires low)")
-        a, b = r["window"].split("..")
-        if not (is_date(a) and is_date(b) and a <= b < r["tge_date"]):
-            bad.append(f"{r['program']}.window must be two dates ending before the TGE")
+        for w in [r["window"]] + [x for alt in r["window_alt"].split("|") if alt for x in alt.split(";")]:
+            a, _, b = w.partition("..")
+            if not (is_date(a) and is_date(b) and a <= b < r["tge_date"]):
+                bad.append(f"{r['program']}: window {w} must be two dates ending before the TGE")
         d = derived.get(r["program"])
         if not d:
             bad.append(f"{r['program']}: missing from data/derived.csv")
-        elif bool(r["window_alt"]) != bool(d["volume_alt_usd_m"]):
-            bad.append(f"{r['program']}: window_alt and volume_alt_usd_m disagree (run --derive with the cache)")
+        elif len([x for x in r["window_alt"].split("|") if x]) != len(floats(d["volume_alt_usd_m"])):
+            bad.append(f"{r['program']}: each window_alt needs its own sum in volume_alt_usd_m (run --derive with the cache)")
     for e in excluded:
         if not has_url(e["source"]):
             bad.append(f"excluded:{e['program']}.source (needs a URL)")
-        if e["reward"] not in ("new_token", "existing_token", "none_yet") or e["price_series"] not in ("yes", "no", "unchecked"):
+        for k in ("allocation_source", "tge_source", "source"):
+            bad += source_problems("excluded:" + e["program"], k, e[k])
+        if (e["reward"] not in ("new_token", "existing_token", "none_yet") or e["price_series"] not in ("yes", "no", "unchecked")
+                or e["volume_series"] not in ("none", "unchecked")):
             bad.append(f"excluded:{e['program']}.reward/price_series")
             continue
         if classify(evidence(e, derived))[0] == "table":
@@ -476,6 +527,7 @@ def summary(out, excluded, not_evaluated, rows, derived):
         "excluded": ex,
         "excluded_new_token": [x["program"] for x in ex if x["place"] == "excluded"],
         "excluded_new_token_failing_volume": [x["program"] for x in ex if x["place"] == "excluded" and "volume series" in x["failed"]],
+        "excluded_new_token_volume_unchecked": [x["program"] for x in ex if x["place"] == "excluded" and "volume series" in x["unchecked"]],
         "not_a_candidate": [x["program"] for x in ex if x["place"] == "not a candidate"],
         "not_evaluated": [n["program"] for n in not_evaluated],
         "varied": [k for k, _ in VARIED], "not_varied": [k for k, _ in NOT_VARIED],
@@ -534,9 +586,10 @@ def excluded_md(s):
     L = ["| Candidate | Reward | Place under the rule | Tests failed | Tests not checked |", "|---|---|---|---|---|"]
     for x in s["excluded"]:
         L.append(f"| {x['program']} | {x['reward'].replace('_', ' ')} | {x['place']} | {', '.join(x['failed']) or '—'} | {', '.join(x['unchecked']) or '—'} |")
-    n, f = len(s["excluded_new_token"]), len(s["excluded_new_token_failing_volume"])
-    L += ["", f"{f} of the {n} excluded candidates with a new token fail the volume series test. That test is a property of this repo's data access "
-              "(one of the series read on 2026-11-25, or a venue's own public data), not of the programme.",
+    n, f, u = len(s["excluded_new_token"]), len(s["excluded_new_token_failing_volume"]), len(s["excluded_new_token_volume_unchecked"])
+    L += ["", f"Of the {n} excluded candidates with a new token, {f} fail the volume series test (a search found no series this repo may use) "
+              f"and for {u} it was not checked. The test passes only with a sum in `data/derived.csv`, which needs one of the series read on 2026-11-25 "
+              "or a venue's own public data: it is a property of this repo's data access, not of the programme.",
           f"Named in review and not evaluated ({len(s['not_evaluated'])}): {', '.join(s['not_evaluated'])} (`data/not_evaluated.csv`). The lists are not a census."]
     return "\n".join(L)
 

@@ -1,16 +1,16 @@
 program,status,token,tge_date,confidence,upper_bound,tokens_to_points_m,unlocked_by_30d_pct,volume_usd_m,price_first_day_close,first_day,price_30d_mean,usd_per_m_first_day,usd_per_m_30d,usd_per_m_30d_low,usd_per_m_30d_high,cost_base_per_m,cost_cheap_per_m,cost_base_low,cost_base_high,cost_cheap_low,cost_cheap_high,beats_base_as_published,beats_cheap_as_published,verdict_base,verdict_cheap,volume_incomplete,days_missing_in_window,volume_criterion,supply_m,fdv_30d_usd_m
-Hyperliquid,paid,HYPE,2024-11-29,medium,yes,310.0,100.0,457146,6.51,2024-11-29,26.842857,4415,18203,1766,45913,950,350,500,1100,100,650,True,True,yes,yes,no,0,not_stated,1000,26843
-Aevo,paid,AEVO,2024-03-13,low,yes,30.0,100.0,32324,3.23,2024-03-13,2.1160177,2998,1964,0,4008,1400,750,1050,1550,600,950,True,True,can't tell,can't tell,yes,0,stated,1000,2116
-Drift,paid,DRIFT,2024-05-16,low,yes,120.0,100.0,22002,0.276511,2024-05-16,0.45614834,1508,2488,0,2488,850,250,500,1750,100,1250,True,True,can't tell,can't tell,yes,0,not_stated,1000,456
-Aster,paid,ASTER,2025-09-17,low,yes,704.0,100.0,140857,0.630929,2025-09-17,1.247813,3153,6237,0,6237,950,350,250,1450,100,1010,True,True,can't tell,can't tell,no,12,stated,8000,9983
-Avantis,paid,AVNT,2025-09-09,low,yes,125.0,100.0,20590,0.228181,2025-09-09,0.80992552,1385,4917,0,5033,1200,850,850,1350,700,1050,True,True,can't tell,can't tell,no,0,not_stated,1000,810
-Lighter,paid,LIT,2025-12-30,medium,no,250.0,100.0,1307421,2.7285635,2025-12-30,1.7189225,522,329,154,522,600,250,250,850,100,530,False,True,can't tell,can't tell,no,0,not_stated,1000,1719
-Paradex,paid,DIME,2026-03-05,medium,yes,250.0,100.0,229382,0.07219,2026-03-05,0.026912322,79,29,0,94,600,250,250,1200,100,810,False,False,no,no,no,0,not_stated,1000,27
-edgeX,paid,EDGE,2026-03-31,low,yes,300.0,100.0,882702,0.65669647,2026-03-31,1.226651,223,417,0,417,980,402,250,1510,100,1058,False,True,can't tell,can't tell,no,0,not_stated,1000,1227
-GRVT,paid,GRVT,2026-07-30,low,no,280.0,40.0,367360,0.24440478,2026-07-30,0.16850279,75,51,0,186,1100,550,250,1750,100,1250,False,False,no,can't tell,no,0,not_stated,1000,169
-Orderly,paid,ORDER,2024-08-26,low,no,92.0,100.0,66566,0.207169,2024-08-26,0.15364629,286,212,87,286,900,370,250,1350,100,930,False,False,can't tell,can't tell,no,0,stated,1000,154
-SynFutures,paid,F,2024-12-06,low,yes,750.0,100.0,221372,0.105777,2024-12-06,0.05253395,358,178,0,358,900,250,550,1050,100,450,False,False,no,can't tell,no,0,not_stated,10000,525
-Zeta,paid,ZEX,2024-06-27,low,yes,70.0,100.0,8610,0.187844,2024-06-27,0.040020417,1527,325,0,1745,1100,450,250,1750,100,1250,False,False,can't tell,can't tell,no,7,not_stated,1000,40
+Hyperliquid,paid,HYPE,2024-11-29,medium,yes,310.0,100.0,457146,6.51,2024-11-29,26.842857,4415,18203,1766,45913,950,350,250,1100,0,650,True,True,yes,yes,no,0,not_stated,1000,26843
+Aevo,paid,AEVO,2024-03-13,low,yes,30.0,100.0,32324,3.23,2024-03-13,2.1160177,2998,1964,0,4008,1400,750,800,1550,500,950,True,True,can't tell,can't tell,yes,0,stated,1000,2116
+Drift,paid,DRIFT,2024-05-16,low,yes,120.0,100.0,22002,0.276511,2024-05-16,0.45614834,1508,2488,0,2488,850,250,250,1750,0,1250,True,True,can't tell,can't tell,yes,0,not_stated,1000,456
+Aster,paid,ASTER,2025-09-17,low,yes,704.0,100.0,140857,0.630929,2025-09-17,1.247813,3153,6237,0,6237,950,350,0,1450,0,1010,True,True,can't tell,can't tell,no,12,stated,8000,9983
+Avantis,paid,AVNT,2025-09-09,low,yes,125.0,100.0,20590,0.228181,2025-09-09,0.80992552,1385,4917,0,5033,1200,850,600,1350,600,1050,True,True,can't tell,can't tell,no,0,not_stated,1000,810
+Lighter,paid,LIT,2025-12-30,low,no,250.0,100.0,1307421,2.7285635,2025-12-30,1.7189225,522,329,154,522,600,250,0,1030,0,674,False,True,can't tell,can't tell,no,0,not_stated,1000,1719
+Paradex,paid,DIME,2026-03-05,low,yes,250.0,100.0,229382,0.07219,2026-03-05,0.026912322,79,29,0,94,600,250,0,1200,0,810,False,False,can't tell,can't tell,no,0,not_stated,1000,27
+edgeX,paid,EDGE,2026-03-31,low,yes,300.0,100.0,882702,0.65669647,2026-03-31,1.226651,223,417,0,417,980,402,0,1510,0,1058,False,True,can't tell,can't tell,no,0,not_stated,1000,1227
+GRVT,paid,GRVT,2026-07-30,low,no,280.0,40.0,367360,0.24440478,2026-07-30,0.16850279,75,51,0,186,1100,550,0,1750,0,1250,False,False,can't tell,can't tell,no,0,not_stated,1000,169
+Orderly,paid,ORDER,2024-08-26,low,no,92.0,100.0,66566,0.207169,2024-08-26,0.15364629,286,212,87,286,900,370,0,1350,0,930,False,False,can't tell,can't tell,no,0,stated,1000,154
+SynFutures,paid,F,2024-12-06,low,yes,750.0,100.0,221372,0.105777,2024-12-06,0.05253395,358,178,0,358,900,250,300,1050,0,450,False,False,can't tell,can't tell,no,0,not_stated,10000,525
+Zeta,paid,ZEX,2024-06-27,low,yes,70.0,100.0,8610,0.187844,2024-06-27,0.040020417,1527,325,0,1745,1100,450,0,1750,0,1250,False,False,can't tell,can't tell,no,7,not_stated,1000,40
 Extended,not_yet,,,medium,,,,,,,,,,,,,,,,,,,,not yet,not yet,,,,,
 Ethereal (Meridian),not_yet,,,low,,,,,,,,,,,,,,,,,,,,not yet,not yet,,,,,
 Ostium,not_yet,,,low,,,,,,,,,,,,,,,,,,,,not yet,not yet,,,,,

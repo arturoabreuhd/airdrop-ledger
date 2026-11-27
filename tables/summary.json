@@ -5,11 +5,11 @@
  "dead": 3,
  "paid_unknown": 1,
  "base_yes": 1,
- "base_cant_tell": 8,
- "base_no": 3,
+ "base_cant_tell": 11,
+ "base_no": 0,
  "cheap_yes": 1,
- "cheap_cant_tell": 10,
- "cheap_no": 1,
+ "cheap_cant_tell": 11,
+ "cheap_no": 0,
  "base_yes_rows": [
   "Hyperliquid"
  ],
@@ -70,22 +70,22 @@
    "reward": "new_token",
    "place": "excluded",
    "failed": [
-    "price series",
-    "volume series"
+    "price series"
    ],
    "unchecked": [
     "allocation source",
-    "TGE source"
+    "TGE source",
+    "volume series"
    ]
   },
   {
    "program": "MYX",
    "reward": "new_token",
    "place": "excluded",
-   "failed": [
+   "failed": [],
+   "unchecked": [
     "volume series"
-   ],
-   "unchecked": []
+   ]
   },
   {
    "program": "Jupiter (Jupuary 2025)",
@@ -119,10 +119,11 @@
    "reward": "new_token",
    "place": "excluded",
    "failed": [
-    "TGE source",
-    "volume series"
+    "TGE source"
    ],
-   "unchecked": []
+   "unchecked": [
+    "volume series"
+   ]
   },
   {
    "program": "Derive",
@@ -159,24 +160,22 @@
    "program": "VOOI",
    "reward": "new_token",
    "place": "excluded",
-   "failed": [
-    "volume series"
-   ],
+   "failed": [],
    "unchecked": [
     "TGE source",
-    "price series"
+    "price series",
+    "volume series"
    ]
   },
   {
    "program": "LogX",
    "reward": "new_token",
    "place": "excluded",
-   "failed": [
-    "volume series"
-   ],
+   "failed": [],
    "unchecked": [
     "TGE source",
-    "price series"
+    "price series",
+    "volume series"
    ]
   },
   {
@@ -184,12 +183,12 @@
    "reward": "new_token",
    "place": "excluded",
    "failed": [
-    "allocation source",
-    "volume series"
+    "allocation source"
    ],
    "unchecked": [
     "TGE source",
-    "price series"
+    "price series",
+    "volume series"
    ]
   }
  ],
@@ -207,10 +206,12 @@
  "excluded_new_token_failing_volume": [
   "Backpack",
   "Bluefin",
+  "Derive"
+ ],
+ "excluded_new_token_volume_unchecked": [
   "ZKX",
   "MYX",
   "KiloEx",
-  "Derive",
   "VOOI",
   "LogX",
   "Aark Digital"

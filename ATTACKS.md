@@ -1,6 +1,6 @@
 # ATTACKS.md
 
-The BLOCKING and IMPORTANT findings of four rounds of blind review (two reviewers per round), plus the smaller ones
+The BLOCKING and IMPORTANT findings of five rounds of blind review (two reviewers per round in rounds 1-4, one in round 5), plus the smaller ones
 that led to a change, what the repo does about each today, how big the effect was, and the test that covers it.
 The reviewers were AI models (Claude) with no knowledge of the author, told to find a false figure or a statement in
 the repo that the code or data does not honour. No human expert has audited the project.
@@ -77,6 +77,21 @@ sentence is gone. Tests are in `tests/`; run them with `./check.sh`. Sizes are a
 | R4-I7 | By-year table invited a trend reading | presentation | Removed | — |
 | R4-N | Clause 14 quoted in part; Paradex start date ignored a stated date; Hyperliquid's pre-March fee missing; StandX shown as 0 | small | Fixed | `CheckFails.test_committed_files_are_not_stale` |
 | R4-D | Wash trading, points not proportional to volume, secondary pages, costs beyond fees | unknown | Declared: "What they do not vary" | `Limits.test_every_limit_is_tagged_with_known_ids` |
+
+## Round 5 (version 0.4.0, one reviewer)
+
+The reviewer's own recomputation matched every point value, range, cost range and verdict, and the price checks matched.
+
+| # | Attack | Size | Today | Test |
+|---|---|---|---|---|
+| R5-B1 | "Secondary pages are labelled" was false: most press and aggregator fields had no label | about twenty fields; no figure changed | Fixed: every cited host is classed official or secondary in code; `--check` fails on an unclassed host or an unlabelled all-secondary field | `SourceLabelsAndRanges.test_every_source_field_of_every_row_with_an_unknown_host_or_without_its_label`, `SourceLabelsAndRanges.test_every_all_secondary_field_is_labelled` |
+| R5-B2 | Every "no" depended on hedging at Hyperliquid's fees; the repo's own data cites a zero-fee venue | base 1 / 3 / 8 became 1 / 0 / 11 | Fixed: the hedge is also varied at a zero-fee venue; there is no "no" row left, and the headline says so | `Ranges.test_ranges_and_verdicts_match_the_independent_implementation` |
+| R5-I1 | The calculator's scenario "yes" was weaker than the table's and said nothing | README example 974 "yes" | Fixed: the calculator halves the value like the table and prints what it varies in both modes | `Ranges.test_calculator_uses_the_same_costs_and_verdict_rule`, `SourceLabelsAndRanges.test_calculator_says_what_its_verdicts_vary_in_both_modes` |
+| R5-I2 | The volume test could only fail for an excluded row, so "all fail" was true by construction | nine candidates | Fixed: `volume_series` column (`none` or `unchecked`); the README gives both counts | `InclusionRule.test_every_combination_of_evidence` |
+| R5-I3 | Fees from current undated pages labelled for Orderly but not Lighter or Paradex | two rows medium → low | Fixed: `--check` requires an archived page or the `assumption:` label for every venue fee | `SourceLabelsAndRanges.test_every_paid_fee_without_archive_or_label_is_caught` |
+| R5-I4 | `--check` accepted an unlock of 300 %, negative fees and tokens, and an alternative window with no sum | no current row | Fixed | `SourceLabelsAndRanges.test_every_paid_row_with_impossible_numbers`, `SourceLabelsAndRanges.test_every_paid_row_with_an_alternative_window_without_sum_or_after_tge` |
+| R5-I5 | The skill was scoped to volume-based programmes while most paid rows are not shown to be | scope | Fixed: the skill's scope matches the inclusion rule and tells the agent to say so | — |
+| R5-N | Eleven small findings, not fixed in this version by choice: CI cannot detect an edited price either (no price cache); Hyperliquid's main window includes the weeks between its two phases; Paradex's 300 M alternative may misread its sources and its 1,000 M supply has no URL in the row; LogX's TGE date is in its notes but not in `tge_date`; `--js` is accepted as `--json` but prints text; the generated README table is covered by no licence line; window starts from the series' first day cannot be checked by opening a URL; the checkout action is not pinned | classed small by the reviewer | Declared here | — |
 
 ## Passes made before round 5, without a reviewer
 

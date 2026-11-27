@@ -8,8 +8,12 @@
   "base": {
     "hedge_fee": {
       "value": 4.5,
-      "alternatives": [3.5, 2.5],
-      "source": "Hyperliquid tier-0 taker: 4.5 bps today (https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees); 3.5 bps from 2024-03-11 and 2.5 bps flat before (https://web.archive.org/web/20241109014702/https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees). Used for every row, including Hyperliquid's own, where the hedge would sit on another venue."
+      "alternatives": [
+        3.5,
+        2.5,
+        0.0
+      ],
+      "source": "Hyperliquid tier-0 taker: 4.5 bps today (https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees); 3.5 bps from 2024-03-11 and 2.5 bps flat before (https://web.archive.org/web/20241109014702/https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees). Used for every row, including Hyperliquid's own, where the hedge would sit on another venue. A zero-fee venue is also used: Lighter standard accounts pay 0 maker and 0 taker (https://docs.lighter.xyz/trading/trading-fees, today's page); applied to every period, which widens the ranges for windows before that venue existed."
     },
     "hedge_spread": {
       "value": 0.5,
@@ -20,8 +24,12 @@
   "cheap": {
     "hedge_fee": {
       "value": 1.5,
-      "alternatives": [1.0, 2.5],
-      "source": "Hyperliquid tier-0 maker: 1.5 bps today (https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees); 1.0 bp from 2024-03-11 and 2.5 bps flat before (https://web.archive.org/web/20241109014702/https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees). Assumes maker orders fill without adverse selection (optimistic)."
+      "alternatives": [
+        1.0,
+        2.5,
+        0.0
+      ],
+      "source": "Hyperliquid tier-0 maker: 1.5 bps today (https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees); 1.0 bp from 2024-03-11 and 2.5 bps flat before (https://web.archive.org/web/20241109014702/https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees). Assumes maker orders fill without adverse selection (optimistic). A zero-fee venue is also used: Lighter standard accounts pay 0 maker and 0 taker (https://docs.lighter.xyz/trading/trading-fees, today's page); applied to every period, which widens the ranges for windows before that venue existed."
     },
     "venue_maker_standin": {
       "value": 0.4,

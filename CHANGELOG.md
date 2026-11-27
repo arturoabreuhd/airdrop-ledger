@@ -13,6 +13,7 @@ Corrections after blind review round four, and a pass over every universal sente
 - **Calculator** prints cost ranges and a verdict over them, and rejects non-finite numbers.
 - **Tests and checks.** `tests/test_claims.py` walks each universal sentence across every row and generated inputs; `tests/test_install.py` repeats the README commands in a fresh copy; `check.sh` runs everything. `ATTACKS.md` lists every review finding and its test.
 - `data/derived.csv` and `tables/` are no longer offered under CC BY.
+- After blind review round five: every cited host is classed official or secondary and all-secondary fields are labelled; the hedge is also varied at a zero-fee venue, which leaves no row that fails at every combination; venue fees from current undated pages are labelled assumptions (Lighter and Paradex now `low`); `--check` rejects impossible numbers and alternative windows without their sums; `excluded.csv` records whether a volume series was searched; the calculator halves the value like the table and says what it varies; the skill's scope matches the inclusion rule.
 
 ## 0.3.0 — 2026-11-26
 Corrections after blind review round 3.

@@ -110,7 +110,7 @@ def spec_classify(e):
     results.append("pass" if url(e["tge_source"]) and re.fullmatch(r"\d{4}-\d\d-\d\d", e["tge_date"]) else
                    ("fail" if e["tge_source"] == "none" else "unchecked"))
     results.append({"yes": "pass", "no": "fail"}.get(e["price_series"], "unchecked"))
-    results.append("pass" if e["volume_series"] == "yes" else "fail")
+    results.append({"yes": "pass", "none": "fail", "no": "fail"}.get(e["volume_series"], "unchecked"))
     return "table" if all(x == "pass" for x in results) else "excluded"
 
 
@@ -122,7 +122,7 @@ class InclusionRule(unittest.TestCase):
                 "volume_criterion": ["stated", "not_stated", "stated_not"],
                 "allocation_source": ["https://a.org/x", "secondary: https://b.org/y", "none", "unchecked", ""],
                 "tge_date": ["2025-01-01", ""], "tge_source": ["https://c.org/z", "none", "unchecked"],
-                "price_series": ["yes", "no", "unchecked"], "volume_series": ["yes", "no"]}
+                "price_series": ["yes", "no", "unchecked"], "volume_series": ["yes", "none", "unchecked"]}
         n = 0
         for combo in itertools.product(*vals.values()):
             e = dict(zip(vals, combo))
@@ -287,9 +287,11 @@ class Ranges(unittest.TestCase):
             v = res["usd_per_m"]
             self.assertIn(res["verdict_base"], ("yes", "no", "can't tell"))
             if res["verdict_base"] == "yes":
-                self.assertGreater(v, b[1] - 1)
+                self.assertGreater(v / 2, b[1] - 1)
             if res["verdict_base"] == "no":
                 self.assertLessEqual(v, b[0] + 1)
+            if res["verdict_base"] == "can't tell":
+                self.assertTrue(v / 2 <= b[1] + 1 and v > b[0] - 1)
 
 
 class Calculator(unittest.TestCase):
@@ -348,7 +350,7 @@ def allowed_phrases():
         f"{CM['cheap']['venue_maker_standin']['value'] * 100:g} % maker stand-in": True,
         f"within {bt.FIRST_DAY_TOLERANCE_H} hours": True, f"TGE+{bt.DAY30[0]} to TGE+{bt.DAY30[1]}": True, "00:00 UTC": True, f"days {bt.DAY30[0]}–{bt.DAY30[1]}": True, '"Day 30"': True, "SHA-256": True,
         "Clause 8": True, "limit 1 says": True, "(its terms 8.10 and 8.12)": True, "programs as 0": True,
-        "from 0 to 100 %": True, "0 to 2x": True, "× 100 USD": True, "day 30": True, "day-30": True, "day 33": True,
+        "from 0 to 100 %": True, "an unlock outside 0 to 100 %": True, "0 to 2x": True, "× 100 USD": True, "day 30": True, "day-30": True, "day 33": True,
         # the two calculator examples: inputs must be the ones in the commands and, for Lighter, in the data
         f"{float(r['tokens_to_points_m']):g} M tokens": lighter_cmd[0] == f"{float(r['tokens_to_points_m']):g}",
         f"day-30 mean price of {lighter_cmd[1]} USD": abs(float(lighter_cmd[1]) - float(d["price_30d_mean"])) < 5e-4,
@@ -358,7 +360,7 @@ def allowed_phrases():
         f"{float(cmd[5]):g} more weeks": True,
         # the terms quotation (README "Data and terms")
         "(clause 7)": True, "(8.4)": True, "(8.7)": True, "(8.9)": True, "(8.10)": True, "(8.12)": True, "Clause 14": True,
-        "USD 100,000": True, "CC BY 4.0": True, "HTTP 402": True, "four rounds": True,
+        "USD 100,000": True, "CC BY 4.0": True, "HTTP 402": True, "five rounds": True,
         # SKILL procedure constants
         "1 month ≈ 4.3 weeks": True, "run 0 and 26": True, "also run 0 and 26": True, "so 0 gives": True, "such as 0.30": True,
         "at 100 and": True, "a price of 0": True, "points share above 1": True, "last-30-day": True, "pays 0": True, "keep 0": True,
@@ -453,6 +455,68 @@ class DocumentedCommands(unittest.TestCase):
         self.assertIn("day30_mean", out.getvalue())
         self.assertEqual(sorted(p for p in ROOT.rglob("*") if ".git" not in p.parts and "__pycache__" not in p.parts),
                          [p for p in before if "__pycache__" not in p.parts])
+
+
+class SourceLabelsAndRanges(unittest.TestCase):
+    """README "Sources": --check fails on an unclassed host, on an all-secondary field without a label, on a venue fee
+    neither archived nor labelled, on numbers out of range, and on an alternative window without its sum or after the TGE."""
+
+    def mutate(self, program, **kv):
+        rows = copy.deepcopy(ROWS); row = next(x for x in rows if x["program"] == program); row.update(kv)
+        return bt.problems(rows)
+
+    def test_every_source_field_of_every_row_with_an_unknown_host_or_without_its_label(self):
+        n = 0
+        for r in ROWS:
+            for k, v in r.items():
+                if not k.endswith("_source") or not bt.hosts(v):
+                    continue
+                with self.subTest(program=r["program"], field=k):
+                    self.assertTrue(self.mutate(r["program"], **{k: v + " ; https://unclassed-host.example/x"}))
+                    if bt.label(v) == "secondary":
+                        self.assertTrue(self.mutate(r["program"], **{k: v.split(":", 1)[1].strip()}))
+                n += 1
+        self.assertGreater(n, 60)
+
+    def test_every_all_secondary_field_is_labelled(self):
+        for r in ROWS:
+            for k, v in r.items():
+                fact = [h for h in bt.hosts(v) if h not in bt.DATA_HOSTS]
+                if k.endswith("_source") and fact and all(h in bt.SECONDARY_HOSTS for h in fact):
+                    self.assertTrue(bt.label(v), (r["program"], k))
+
+    def test_every_paid_fee_without_archive_or_label_is_caught(self):
+        for r in PAID:
+            with self.subTest(program=r["program"]):
+                self.assertTrue(self.mutate(r["program"], fee_source="https://docs.lighter.xyz/trading/trading-fees"))
+
+    def test_every_paid_row_with_impossible_numbers(self):
+        bad = [("unlocked_by_30d_pct", "0"), ("unlocked_by_30d_pct", "-1"), ("unlocked_by_30d_pct", "100.5"), ("unlocked_by_30d_pct", "300"),
+               ("tokens_to_points_m", "0"), ("tokens_to_points_m", "-5"), ("tokens_to_points_m", "nan"), ("taker_fee_bps", "-1"),
+               ("taker_fee_bps", "inf"), ("tokens_alt_m", "-300"), ("fee_alt_bps", "-2"), ("maker_fee_bps", "-0.5"), ("tokens_to_points_m", "abc")]
+        for r in PAID:
+            for k, v in bad:
+                with self.subTest(program=r["program"], field=k, value=v):
+                    self.assertTrue(self.mutate(r["program"], **{k: v}))
+
+    def test_every_paid_row_with_an_alternative_window_without_sum_or_after_tge(self):
+        for r in PAID:
+            a = r["window"].split("..")[0]
+            extra = f"{a}..{r['tge_date']}"
+            w = "|".join([x for x in r["window_alt"].split("|") if x] + [f"{a}..{a}"])  # one more window, no sum for it
+            with self.subTest(program=r["program"], window_alt=w):
+                self.assertTrue(self.mutate(r["program"], window_alt=w, alternatives_source=r["alternatives_source"] or "https://docs.aevo.xyz/x"))
+            der = copy.deepcopy(DERIVED); der[r["program"]]["volume_alt_usd_m"] = ";".join(["1"] * (len([x for x in r["window_alt"].split("|") if x]) + 1))
+            rows = copy.deepcopy(ROWS); row = next(x for x in rows if x["program"] == r["program"])
+            row["window_alt"] = "|".join([x for x in r["window_alt"].split("|") if x] + [extra])
+            row["alternatives_source"] = row["alternatives_source"] or "https://docs.aevo.xyz/x"
+            with self.subTest(program=r["program"], after_tge=extra):
+                self.assertTrue(any("before the TGE" in p for p in bt.problems(rows, derived=der)))
+
+    def test_calculator_says_what_its_verdicts_vary_in_both_modes(self):
+        for args in (["--tokens-m", "1", "--price", "1", "--volume-m", "10"],
+                     ["--points-share", "0.3", "--points-so-far", "1e6", "--points-per-week", "1e4", "--volume-30d-m", "100"]):
+            self.assertIn("halve the value", upm.compute(upm.parse(args))["note"])
 
 
 class SmallClaims(unittest.TestCase):

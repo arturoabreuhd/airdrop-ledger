@@ -89,8 +89,10 @@ def parse(argv):
 def compute(x):
     cm = json.loads((ROOT / "data/cost_model.json").read_text())
     c = cost_per_m(x.taker_fee_bps, cm, x.maker_fee_bps)
-    vb = lambda v: bt.verdict(v, v, *c["base_range"])
-    vc = lambda v: bt.verdict(v, v, *c["cheap_range"])
+    # Same rule as the table: the value is varied down to half (volume counted once while both sides earned points)
+    vb = lambda v: bt.verdict(v / 2, v, *c["base_range"])
+    vc = lambda v: bt.verdict(v / 2, v, *c["cheap_range"])
+    note = "the verdicts vary the cost assumptions and halve the value (README limit 2); your other inputs are not varied: run once per alternative"
     res = {"cost_base_per_m": c["base"], "cost_base_range": "%d-%d" % c["base_range"],
            "cost_cheap_per_m": c["cheap"], "cost_cheap_range": "%d-%d" % c["cheap_range"]}
     liquid = x.unlocked_pct / 100
@@ -98,7 +100,7 @@ def compute(x):
         v = x.tokens_m * liquid * 1e6 * x.price / x.volume_m
         res = {"usd_per_m": round(v), **res, "verdict_base": vb(v), "verdict_cheap": vc(v),
                "unlocked_pct": x.unlocked_pct, "mode": "known_airdrop",
-               "note": "the verdicts vary the cost assumptions only; run once per alternative of your own inputs"}
+               "note": note}
         return res
     res["unlocked_pct"] = x.unlocked_pct
     tokens = x.points_share * x.supply_m * 1e6 * liquid
@@ -113,7 +115,7 @@ def compute(x):
     res.update(mode="scenario", weeks_to_tge=x.weeks_to_tge, points_at_tge=round(total_points),
                tokens_per_point=round(tokens_per_point, 4), points_per_m_now=round(points_per_m_now, 4),
                scenarios=scen,
-               breakeven_note="breakeven FDVs use the point costs",
+               note=note, breakeven_note="breakeven FDVs use the point costs",
                breakeven_fdv_m_base=round(c["base"] / usd_per_m_per_usd_fdv / 1e6),
                breakeven_fdv_m_cheap=round(c["cheap"] / usd_per_m_per_usd_fdv / 1e6),
                caveat=("Assumes no more points after today: the breakeven is a floor. Re-run with --weeks-to-tge."
