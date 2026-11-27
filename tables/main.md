@@ -1,43 +1,77 @@
-| Program | TGE | Tokens to points (share liquid by day 30) | Volume in points window | Price: first-day close → day-30 mean (USD) | **USD per 1 M, day 30** | Range over declared alternatives | Fee cost per 1 M (base / cheap) | Beats base? | Beats cheap? | Confidence |
-|---|---|---|---|---|---|---|---|---|---|---|
-| **Aevo** | 2024-03-13 | 30 M AEVO | 32.3 B ³ | 3.23 → 2.116 | **1,964** | 0–4,008 | 1,400 / 750 | depends | depends | low |
-| **Drift** | 2024-05-16 | 120 M DRIFT | 22.0 B ³ | 0.2765 → 0.4561 | **2,488** | 0–2,488 | 850 / 250 | depends | depends | low |
-| **Zeta** | 2024-06-27 | 70 M ZEX | 8.6 B | 0.1878 → 0.04002 | **325** | 163–1,745 | 1,100 / 450 | depends | depends | low |
-| Orderly | 2024-08-26 | 92 M ORDER | 66.6 B | 0.2072 → 0.1536 | **212** | 87–286 | 900 / 370 | no | no | low |
-| Hyperliquid | 2024-11-29 | 310 M HYPE | 457.1 B | 6.51 → 26.84 | **18,203** | 2,207–45,913 | 950 / 350 | yes | yes | medium |
-| **SynFutures** | 2024-12-06 | 750 M F | 221.4 B | 0.1058 → 0.05253 | **178** | 89–358 | 900 / 250 | no | depends | low |
-| **Avantis** | 2025-09-09 | 125 M AVNT | 20.6 B | 0.2282 → 0.8099 | **4,917** | 693–5,033 | 1,200 / 850 | depends | depends | low |
-| **Aster** | 2025-09-17 | 704 M ASTER | 140.9 B | 0.6309 → 1.248 | **6,237** | 1,577–6,237 | 950 / 350 | yes | yes | low |
-| Lighter | 2025-12-30 | 250 M LIT | 1,307.4 B | 2.729 → 1.719 | **329** | 154–522 | 600 / 250 | no | depends | medium |
-| **Paradex** | 2026-03-05 | 250 M DIME | 233.8 B | 0.07219 → 0.02691 | **29** | 14–93 | 600 / 250 | no | no | medium |
-| **edgeX** | 2026-03-31 | 300 M EDGE | 882.7 B | 0.6567 → 1.227 | **417** | 93–417 | 980 / 402 | no | depends | low |
-| GRVT | 2026-07-30 | 280 M GRVT (40 %) | 367.4 B | 0.2444 → 0.1685 | **51** | 26–75 | 1,100 / 550 | no | no | low |
-| *11 programs with no token yet* | — | — | — | — | **0 so far** | — | — | no | no | — |
-| *4 shut down / token cancelled (Satori, Dango, Perennial, StandX)* | — | — | — | — | **0** ² | — | — | no | no | — |
+| Program | TGE | Tokens to points (share liquid by day 30) | Volume in points window | Price: first-day close → day-30 mean (USD) | **USD per 1 M, day 30** | Range | Fee cost per 1 M, base: point (range) | Fee cost per 1 M, cheap: point (range) | Beats base? | Beats cheap? | Confidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Aevo** | 2024-03-13 | 30 M AEVO | 32.3 B ³ | 3.23 → 2.116 | **1,964** | 0–4,008 | 1,400 (1,050–1,550) | 750 (600–950) | can't tell | can't tell | low |
+| **Drift** | 2024-05-16 | 120 M DRIFT | 22.0 B ³ | 0.2765 → 0.4561 | **2,488** | 0–2,488 | 850 (500–1,750) | 250 (100–1,250) | can't tell | can't tell | low |
+| **Zeta** | 2024-06-27 | 70 M ZEX | 8.6 B ³ | 0.1878 → 0.04002 | **325** | 0–1,745 | 1,100 (250–1,750) | 450 (100–1,250) | can't tell | can't tell | low |
+| Orderly | 2024-08-26 | 92 M ORDER | 66.6 B | 0.2072 → 0.1536 | **212** | 87–286 | 900 (250–1,350) | 370 (100–930) | can't tell | can't tell | low |
+| **Hyperliquid** | 2024-11-29 | 310 M HYPE | 457.1 B | 6.51 → 26.84 | **18,203** | 1,766–45,913 | 950 (500–1,100) | 350 (100–650) | yes | yes | medium |
+| **SynFutures** | 2024-12-06 | 750 M F | 221.4 B | 0.1058 → 0.05253 | **178** | 0–358 | 900 (550–1,050) | 250 (100–450) | no | can't tell | low |
+| **Avantis** | 2025-09-09 | 125 M AVNT | 20.6 B | 0.2282 → 0.8099 | **4,917** | 0–5,033 | 1,200 (850–1,350) | 850 (700–1,050) | can't tell | can't tell | low |
+| **Aster** | 2025-09-17 | 704 M ASTER | 140.9 B ³ | 0.6309 → 1.248 | **6,237** | 0–6,237 | 950 (250–1,450) | 350 (100–1,010) | can't tell | can't tell | low |
+| Lighter | 2025-12-30 | 250 M LIT | 1,307.4 B | 2.729 → 1.719 | **329** | 154–522 | 600 (250–850) | 250 (100–530) | can't tell | can't tell | medium |
+| **Paradex** | 2026-03-05 | 250 M DIME | 229.4 B | 0.07219 → 0.02691 | **29** | 0–94 | 600 (250–1,200) | 250 (100–810) | no | no | medium |
+| **edgeX** | 2026-03-31 | 300 M EDGE | 882.7 B | 0.6567 → 1.227 | **417** | 0–417 | 980 (250–1,510) | 402 (100–1,058) | can't tell | can't tell | low |
+| GRVT | 2026-07-30 | 280 M GRVT (40 %) | 367.4 B | 0.2444 → 0.1685 | **51** | 0–186 | 1,100 (250–1,750) | 550 (100–1,250) | no | can't tell | low |
+| *11 with no token yet: Extended, Ethereal (Meridian), Ostium, Pacifica, Vest, Hibachi, Reya, Bullpen, Nado, Variational, AFX* | — | — | — | — | **0 so far** | — | — | — | not yet | not yet | — |
+| *3 shut down or cancelled with no payout: Satori, Dango, Perennial* | — | — | — | — | **0** | — | — | — | no | no | — |
+| *1 cancelled the token and paid something of undisclosed size: StandX* | — | — | — | — | unknown | — | — | — | can't tell | can't tell | — |
 
-**Bold** program = the allocation also paid non-traders or non-volume activity (`upper_bound = yes`): an upper bound for a trader.
-Range = lowest and highest USD per 1 M over every declared alternative of the row (token count, window, price at day-30 mean, day-30 single close or first-day close, and half for limit 2). Beats? = `yes` if even the lowest value beats the highest cost alternative, `no` if even the highest does not beat the lowest cost, otherwise `depends`.
-² StandX paid a one-time stablecoin airdrop of undisclosed size instead of a token; it is counted as 0.
-³ Volume known to be incomplete (see the row's notes): the true figure is lower than shown by an unknown amount, so the range starts at 0.
+**Bold** program = a source shows the allocation also paid non-traders or non-volume activity (`upper_bound = yes`).
+Range = lowest and highest USD per 1 M over every combination of the inputs listed under "What the ranges vary". Beats? = `yes` if the lowest value is above the highest cost, `no` if the highest value is at or below the lowest cost, otherwise `can't tell`.
+³ Volume known to be incomplete or with days missing in the window (see the row's notes): the range starts at 0.
 
-Of 27 programs in the table, **12 have paid**, **11 have not paid yet** and **4 shut down or cancelled their token**. 8 more candidates paid a token but failed an inclusion test (`data/excluded.csv`).
+Of the 27 programs in `data/programs.csv`, **12 have paid**, **11 have not paid yet**, **3 shut down or cancelled with no payout** and **1 paid something of undisclosed size**.
 
-**Headline, with every declared uncertainty:** of the 12 that paid, between **2 and 6** beat the base fee cost and between **2 and 9** beat the optimistic cheap cost (as published: 5 and 7). The count depends on assumptions for Aevo, Drift, Avantis, Zeta (base) and Aevo, Drift, Avantis, Lighter, edgeX, SynFutures, Zeta (cheap). The counts are fragile; the order of magnitude in each row is the solid part.
+**Headline:** of the 12 programs that paid, **1** beat the base fee cost at every combination (Hyperliquid), **3** did not beat it at any, and for **8** the data can't tell (the weakest yes: Hyperliquid, lowest value 1,766 against a highest cost of 1,100). Against the optimistic cheap cost: **1** beat the cheap cost at every combination (Hyperliquid), **1** did not beat it at any, and for **10** the data can't tell (the weakest yes: Hyperliquid, lowest value 1,766 against a highest cost of 650). With every input at its point value, as published: 5 and 7. The point counts are not a finding; the yes and no rows are.
 
-| TGE year | Paid programs | Beat base (yes / depends) | Beat cheap (yes / depends) | USD per 1 M at day 30, sorted |
-|---|---|---|---|---|
-| 2024 | 6 | 1 / 3 | 1 / 4 | 178, 212, 325, 1,964, 2,488, 18,203 |
-| 2025 | 3 | 1 / 1 | 1 / 2 | 329, 4,917, 6,237 |
-| 2026 | 3 | 0 / 0 | 0 / 1 | 29, 51, 417 |
+What the ranges vary:
+- `tokens`: the token count, where a source gives another (`tokens_alt_m`).
+- `window`: the points window, where a source gives another (`window_alt`).
+- `price`: the price at the day-30 mean, the single day-30 close and the first-day close.
+- `side`: half of every value, for volume counted once while both sides earned points (limit 2).
+- `mixed`: for an allocation that also paid non-traders (`upper_bound = yes`), a lowest value at the sourced minimum trader share (`trader_share_min`), or 0 where none is sourced.
+- `incomplete`: a lowest value of 0 where the volume is known to be incomplete or has days missing in the window.
+- `unlock`: an unlocked share of 0 to 100 % where the unlock is labelled `assumption`.
+- `fee`: the venue fee: other sourced fees (`fee_alt_bps`), and 0 to 2x for a fee labelled `assumption`.
+- `maker`: 0 to 2x the 40 % maker stand-in where no maker fee is sourced.
+- `slippage`: slippage, an assumption: 0 to 2x.
+- `hedge`: the hedge fee over Hyperliquid's sourced schedules, and the hedge spread, an assumption, 0 to 2x.
 
-Median USD per 1 M at day 30: 373 among paid programs; 114.5 also counting as 0 every excluded candidate that meets the candidate definition and paid a token (Backpack, Bluefin, ZKX, MYX, KiloEx, Derive, VOOI, Aark Digital), an extreme lower bound for survivorship; 268.5 counting paid and shut-down programs. A median that also counts the 11 listed programs without a token as 0 is not given: it depends on how many such programs happen to be listed. In a sample this small any median moves a lot with one row.
+What they do not vary:
+- `volume_read`: a wrong volume sum: the sums cannot be re-checked without DefiLlama's paid API or permission (limit 1).
+- `other_recipients`: other recipients where no source shows them: `upper_bound = no` means none was found, not that there were none.
+- `wash`: inflated (wash-traded) volume, which lowers every value by an unknown amount.
+- `proportionality`: how points were weighted: the figure is an average per million, not what one farmer received.
+- `secondary`: values from secondary pages, which are used as stated (`secondary:` in the source field).
+- `costs_beyond_fees`: funding, capital, bridging, liquidation, platform risk and market impact when selling.
+- `later_prices`: prices after day 33.
+- `selection`: candidates not in the lists.
+
+Median USD per 1 M at day 30: 373 among the 12 paid programs; 325 also counting the 3 shut-down programs as 0. The 9 excluded candidates that paid a new token have no figure here and are in neither median. In a sample this small any median moves a lot with one row.
+
+Every non-zero figure divides by one of 12 volume sums that a reader cannot re-check without DefiLlama's paid API or its permission (limit 1).
 
 Facts computed from the table:
 - Paid airdrops ranged from 29 (Paradex) to 18,203 (Hyperliquid) USD per 1 M at day 30; 7 of 12 paid less than 1,000.
-- Beat the base fee cost under every declared alternative: Hyperliquid, Aster; of these, Aster is an upper bound or `low` confidence.
-- Of the 4 paid programs whose allocation went to traders only (Hyperliquid, Lighter, GRVT, Orderly), 1 beat the base cost under every alternative.
-- Of the 6 paid programs with more than 200 B USD of volume in the points window, 1 beat the base cost under every alternative (Hyperliquid).
-- Days with no value in the volume series inside the window (counted as zero): Aster 12, Zeta 7.
-- 2024: 6 paid; beat base: 1 yes, 3 depends; beat cheap: 1 yes, 4 depends.
-- 2025: 3 paid; beat base: 1 yes, 1 depends; beat cheap: 1 yes, 2 depends.
-- 2026: 3 paid; beat base: 0 yes, 0 depends; beat cheap: 0 yes, 1 depends.
+- For 9 of 12 paid rows no loaded page states that points were earned by trading volume (Hyperliquid, Drift, Avantis, Lighter, Paradex, edgeX, GRVT, SynFutures, Zeta); their figure is per million of volume all the same.
+- Days with no value in the volume series inside the window (counted as zero; the range starts at 0): Aster 12, Zeta 7.
+
+| Candidate | Reward | Place under the rule | Tests failed | Tests not checked |
+|---|---|---|---|---|
+| Backpack | new token | excluded | volume series | price series |
+| Bluefin | new token | excluded | volume series | price series |
+| ZKX | new token | excluded | price series, volume series | allocation source, TGE source |
+| MYX | new token | excluded | volume series | — |
+| Jupiter (Jupuary 2025) | existing token | not a candidate | candidate definition: not a perp DEX; rewards in an existing token | — |
+| dYdX v4 | existing token | not a candidate | candidate definition: rewards in an existing token | — |
+| Kinto | new token | not a candidate | candidate definition: not a perp DEX | — |
+| KiloEx | new token | excluded | TGE source, volume series | — |
+| Derive | new token | excluded | volume series | allocation source, TGE source, price series |
+| Parcl | new token | not a candidate | candidate definition: a source says points did not come from trading | — |
+| ApeX Omni | existing token | not a candidate | candidate definition: rewards in an existing token | — |
+| VOOI | new token | excluded | volume series | TGE source, price series |
+| LogX | new token | excluded | volume series | TGE source, price series |
+| Aark Digital | new token | excluded | allocation source, volume series | TGE source, price series |
+
+9 of the 9 excluded candidates with a new token fail the volume series test. That test is a property of this repo's data access (one of the series read on 2026-11-25, or a venue's own public data), not of the programme.
+Named in review and not evaluated (9): RollX, DESK, Merkle Trade, Polynomial, IntentX, Storm Trade, BSX, Drift FUEL, Decibel (`data/not_evaluated.csv`). The lists are not a census.

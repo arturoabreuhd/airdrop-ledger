@@ -1,5 +1,19 @@
 # Changelog
 
+Figures in each entry describe that version. Current figures are in `tables/` and the generated blocks of the README.
+
+## 0.4.0 — 2026-11-27
+Corrections after blind review round four, and a pass over every universal sentence before the next review.
+
+- **Headline from the script, with the weakest row.** Ranges and verdicts now vary every input the repo labels as uncertain: mixed allocations (a sourced minimum trader share, else zero), unlocks labelled `assumption`, fees labelled `assumption`, the maker stand-in, slippage, and the hedge fee and spread. The README lists what the ranges vary and what they do not, both generated from `VARIED` and `NOT_VARIED` in `build_tables.py`, and each known limit says which. Verdicts are `yes`, `no` or `can't tell`.
+- **Inclusion rule as code.** `classify()` applies the rule to every row of both files; each test gives pass, fail or not checked, and `--check` fails if a row is not where the rule puts it. Rows named in review and not evaluated are in `data/not_evaluated.csv`. A source field starts with `assumption:` or `secondary:` where that applies.
+- **Hyperliquid** is marked as a mixed allocation (affiliate points on its official page) with a sourced minimum trader share; its pre-March fee is an alternative. **Paradex** starts on the date its official points page states. **StandX** is `paid_unknown`, not zero.
+- **The volume denominator** is described as what it is: read from DefiLlama's pages, not checkable by a reader without its paid API or permission. A table in "Data and terms" says who can check each input.
+- **Less surface.** Removed: the by-year table, the median with excluded candidates counted as zero, the "traders only" fact, `--today`, `fetch_prices.py --current` and the weekly workflow.
+- **Calculator** prints cost ranges and a verdict over them, and rejects non-finite numbers.
+- **Tests and checks.** `tests/test_claims.py` walks each universal sentence across every row and generated inputs; `tests/test_install.py` repeats the README commands in a fresh copy; `check.sh` runs everything. `ATTACKS.md` lists every review finding and its test.
+- `data/derived.csv` and `tables/` are no longer offered under CC BY.
+
 ## 0.3.0 — 2026-11-26
 Corrections after blind review round 3.
 

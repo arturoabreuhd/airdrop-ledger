@@ -1,17 +1,33 @@
 {
-  "description": "Fee cost of generating 1 M USD of volume with no price exposure: trade on the points venue and hold the opposite position on a second liquid venue, both opened and closed. Figures in basis points (1 bp on 1 M USD = 100 USD). Fees and slippage only.",
-  "slippage_bps": 1.0,
+  "description": "Fee cost of generating 1 M USD of volume with no price exposure: trade on the points venue and hold the opposite position on a second liquid venue, both opened and closed. Figures in basis points (1 bp on 1 M USD = 100 USD). Fees and slippage only. 'value' is the point used for the as-published figure; 'alternatives' are sourced values the ranges also use; 'assumption': true means no page states the value, and the ranges then use 0 to 2x the value.",
+  "slippage": {
+    "value": 1.0,
+    "assumption": true,
+    "note": "1 bp per 1 M USD of volume on the points venue (per side traded, not per round trip). Not sourced."
+  },
   "base": {
-    "hedge_bps": 5.0,
-    "hedge_note": "Hedge as taker: Hyperliquid tier-0 taker 4.5 bps (https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees, today's schedule, used for every period) + 0.5 bp spread. For the Hyperliquid row itself the hedge would sit on another venue; 5 bps is assumed there too.",
-    "venue_fee_multiplier": 1.0
+    "hedge_fee": {
+      "value": 4.5,
+      "alternatives": [3.5, 2.5],
+      "source": "Hyperliquid tier-0 taker: 4.5 bps today (https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees); 3.5 bps from 2024-03-11 and 2.5 bps flat before (https://web.archive.org/web/20241109014702/https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees). Used for every row, including Hyperliquid's own, where the hedge would sit on another venue."
+    },
+    "hedge_spread": {
+      "value": 0.5,
+      "assumption": true,
+      "note": "Half-spread paid by a taker hedge. Not sourced."
+    }
   },
   "cheap": {
-    "hedge_bps": 1.5,
-    "hedge_note": "Hedge as maker: Hyperliquid tier-0 maker 1.5 bps (same page); assumes maker orders fill without adverse selection (optimistic).",
-    "venue_fee_multiplier": 0.4,
-    "venue_fee_multiplier_note": "Used only where no maker fee is sourced (programs.csv maker_fee_bps): 0.4 x taker is a round stand-in, not a sourced figure."
+    "hedge_fee": {
+      "value": 1.5,
+      "alternatives": [1.0, 2.5],
+      "source": "Hyperliquid tier-0 maker: 1.5 bps today (https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees); 1.0 bp from 2024-03-11 and 2.5 bps flat before (https://web.archive.org/web/20241109014702/https://hyperliquid.gitbook.io/hyperliquid-docs/trading/fees). Assumes maker orders fill without adverse selection (optimistic)."
+    },
+    "venue_maker_standin": {
+      "value": 0.4,
+      "assumption": true,
+      "note": "Where no maker fee is sourced (programs.csv maker_fee_bps empty), the cheap cost uses 0.4 x the taker fee. A round stand-in, not a sourced figure."
+    }
   },
-  "funding_note": "Not included: funding differences, margin capital, bridging and withdrawal fees, liquidation and platform risk.",
-  "slippage_note": "Assumption: 1 bp per 1 M USD of volume on the points venue (per side traded, not per round trip)."
+  "not_included": "Funding differences, margin capital, bridging and withdrawal fees, liquidation and platform risk, market impact when selling the tokens."
 }

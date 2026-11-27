@@ -2,100 +2,146 @@
 
 **For perp-DEX points programs: how many USD did the airdrop pay per 1 million USD of trading volume, and was that more than the trading fees needed to generate that million?**
 
-A small, sourced record of 27 points programs, the derived volume and price figures behind every number (with checksums of the raw data they came from), a script that rebuilds the tables, a calculator, and a Claude Code skill that runs the same arithmetic on a program you name.
+A small, sourced record of perp-DEX points programs, a script that rebuilds every table and figure from `data/`, a calculator, and a Claude Code skill that runs the same arithmetic on a program you name. Every figure in the generated blocks of this README comes from `scripts/build_tables.py`; `--check` fails if a generated block and the data disagree.
 
 ## What it is / What it is not / Known limits
 
 **What it is**
-- A **record of what airdrops paid**, measured one way: tokens allocated to points × share unlocked by day 30 × token price ÷ USD volume traded during the points window. Prices: the close on the first trading day, and the mean close around day 30.
+- A **record of what airdrops paid**, measured one way: tokens allocated to points × share unlocked by day 30 × token price ÷ USD volume traded during the points window.
 - A comparison with a **fee cost**: trading 1 M USD on the points venue while holding the opposite position on a second venue, so the trade has no price exposure. Base and cheap variants are in [`data/cost_model.json`](data/cost_model.json).
-- **Inclusion rule, applied the same way to every candidate.** A candidate is a perp-DEX points programme in which trading volume was a main criterion, with a token airdrop or an active points programme between 2024-01-01 and 2026-11-25 (an airdrop to all users of a broader product, or rewards paid in an existing token, is not a candidate). A candidate with a token is **in the table** if each of four inputs has a source: allocation to points (page that loaded), TGE date (page that loaded), a DefiLlama coins price series, and a daily perps volume series this repo may use (see "Data and terms": the 12 series read on 2026-11-25, or a venue's own public data; no new DefiLlama series are added). Conflicting sources, vesting and mixed allocations do not exclude a candidate: they become the row's declared alternatives, `upper_bound` or `unlocked_by_30d_pct`. Otherwise the candidate is in [`data/excluded.csv`](data/excluded.csv) with the one test it failed (`failed_test`). A candidate without a token is a `not_yet` or `dead` row. Candidates came from public airdrop lists, press and three rounds of blind review; RollX and DESK, named in review, are not yet evaluated. **The list is not a census.**
-- **Window rule.** Start = the official or press start date if a loaded page states it, otherwise the first day of the volume series. End = the stated end or snapshot date if a loaded page states it, otherwise the day before the TGE. Each row's `window_source` says which. A differing window stated by another source is kept as an alternative (`window_alt`).
-- Every required source field of a row (`tge_source`, `allocation_source`, `window_source`, `unlock_source`, `fee_source`, and `alternatives_source` where alternatives are declared) has a URL. A few are labelled `assumption`: the URL then shows where the fact was looked for, not the fact; `--check` prints how many. Each row carries a `confidence` (`high` = official, `medium` = official and press mixed, `low` = press, secondary or an assumption). `python3 scripts/build_tables.py --check` fails if a required source has no URL, if any CSV line has the wrong number of fields, or if the tables are stale.
+- For each paid program, a **range** over the uncertain inputs listed under the table, and a verdict: `yes` (beats the cost at every combination), `no` (at none) or `can't tell`. The list of inputs the ranges vary, and of those they do not, is generated under the table.
 
 **What it is not**
 - **Not a forecast.** It says what past airdrops paid. It does not predict what a live program will pay.
 - **Not what one farmer received.** Programs weight fees paid, holding time, PnL and "organic" activity, and some strip points from volume that looks artificial. The figures are an **average per million across all volume**. Tokens *allocated* are not tokens *claimed*: unclaimed tokens are counted.
-- **Not a full cost of farming.** The cost is fees and slippage only. Funding differences, margin capital, bridging, liquidation risk and platform failure are not priced.
+- **Not a full cost of farming.** The cost is fees and slippage only.
 - **Not financial advice**, and not a guide to wash trading or self-trading, which these venues prohibit and which may be illegal.
 
-**Known limits** (where a limit applies to specific rows, those rows' `notes` say so)
-1. **Volume source.** The 12 volume sums are DefiLlama daily perps series, obtained on 2026-11-25 by reading DefiLlama's public protocol pages with a script run in a browser. DefiLlama's terms (see "Data and terms") prohibit scraping for commercial purposes without consent (8.10) and automated access to the site (8.12); that script is **not** in this repo. Reproducing the volume sums today requires DefiLlama's paid API or its permission. [`data/derived.csv`](data/derived.csv) holds each window sum and a SHA-256 of the window slice, so anyone with legitimate access can check them. Some venues publish their own history that could replace DefiLlama for their rows (Lighter and Hyperliquid on AWS Open Data, Drift/Velocity daily trade files); using it needs a Parquet reader, which the standard library lacks, and is a planned change.
-2. **Single- vs double-sided volume.** The table divides by DefiLlama's series as published. If that series counts each trade once but both counterparties earned points, the points-earning volume is about twice as large and a farmer's USD per 1 M is about **half** the figure shown. If the series already counts both sides, the figure stands. Which case applies was not checked per venue, so the summary under the table gives the count of programs beating the cost both ways.
-3. **Windows.** Where no page states the dates, the window rule above is used (see each row's `window_source`). For Aster and Orderly the rule window includes volume from before the points programme started. Drift's DefiLlama series starts seven months after its programme did.
-4. **Mixed allocations.** Rows in **bold** (`upper_bound = yes`) paid more than traders: Aevo and Drift (activity-based users), Zeta (Z-Score), SynFutures (v1/v2 users), Avantis (LPs, campaigns), Aster (Au points, Gems, Pro loyalty), Paradex (XP partly bought by the foundation), edgeX (NFT). For them USD per 1 M is an upper bound for a pure trader. Aevo's and Drift's volume is also incomplete (options; early months), so their true figure is lower than shown by an unknown amount.
-5. **Fees.** Taker and maker fees come from archived fee pages of the period (web.archive.org) where found, at the base tier, and lean low. Where a second fee applies (Drift's alt perps, Lighter's TWAP/RFQ, Paradex's API) or the fee is an assumption (edgeX, Zeta: bracketed 0 to 2x), it is a declared alternative. The hedge leg (5 bps base, 1.5 bps cheap) uses today's Hyperliquid fee schedule for every period. Where no maker fee is sourced, the cheap cost uses 40 % of the taker fee, an assumption.
-6. **Censoring.** Programs with no token yet show **0 so far**: they **have not paid yet**, and some may. No median counts them as 0, because such a median would depend on how many of them happen to be listed; the summary gives their number instead.
-7. **Selection and survivorship.** Candidates were gathered by hand. The inclusion rule itself removes some failures: a token without a price series (ZKX) or a programme whose dates cannot be sourced (KiloEx) cannot be in the table. The summary therefore also gives the median with every excluded candidate that paid a token counted as 0, an extreme lower bound.
-8. **Wash trading in the volume.** Some venues' volume was publicly questioned (Aevo around its airdrop, see its row). Inflated volume lowers USD per 1 M; the series are used as published, without cleaning.
+**Known limits.** Each says whether the ranges vary it; the ids refer to the generated lists under the table.
+1. **The volume sums cannot be re-checked by a reader.** They come from DefiLlama's daily perps series, read on 2026-11-25 from DefiLlama's public protocol pages with a script run in a browser (see "Data and terms"; the script is not in this repo). Every non-zero figure divides by one of them. Reproducing them requires DefiLlama's paid API or its permission. Ranges: not varied (`volume_read`).
+2. **Single- vs double-sided volume.** If a series counts each trade once but both counterparties earned points, a farmer's USD per 1 M is about half the figure shown. Which case applies was not checked per venue. Ranges: varied (`side`).
+3. **Windows.** Where no page states the dates, the window rule below is used (each row's `window_source` says which). Ranges: varied where a source gives another window (`window`).
+4. **Prices and token counts.** The price is read at the day-30 mean, the single day-30 close and the first-day close, and some rows have a second token count from another source. Ranges: varied (`price`, `tokens`).
+5. **Mixed allocations.** Where a source shows that the allocation also paid non-traders (`upper_bound = yes`, bold in the table), the figure is an upper bound for a trader. Ranges: varied (`mixed`). Where no source shows other recipients, none is assumed. Ranges: not varied (`other_recipients`).
+6. **Incomplete volume.** Aevo's options volume and Drift's early months are missing from their series, and some series have days without a value. Ranges: varied (`incomplete`).
+7. **Unlocks.** Where the unlocked share is an assumption, it is varied from 0 to 100 %. Ranges: varied (`unlock`).
+8. **Fees.** Venue fees come from archived fee pages of the period where found. The hedge leg uses Hyperliquid's fee schedules. Slippage, the hedge spread and the maker-fee stand-in are assumptions. Ranges: varied (`fee`, `maker`, `slippage`, `hedge`).
+9. **Wash trading in the volume.** Some venues' volume was publicly questioned (Aevo around its airdrop). Inflated volume lowers USD per 1 M; the series are used as published. Ranges: not varied (`wash`).
+10. **Points are not volume.** For several rows no loaded page states that points were earned by volume (generated list below). Ranges: not varied (`proportionality`).
+11. **Secondary pages.** Some inputs come from press or aggregator pages, labelled `secondary:` in the source field. Ranges: not varied (`secondary`).
+12. **Selection.** Candidates were gathered by hand from public airdrop lists, press and four rounds of blind review. The lists are not a census. Ranges: not varied (`selection`).
+13. **Censoring.** Programs with no token yet **have not paid yet**; some may. They are in no median.
+
+## Rules applied to every row
+
+**Inclusion rule** (code: `classify()` in `scripts/build_tables.py`; `--check` fails if any row of `data/programs.csv` or `data/excluded.csv` is not where it puts it).
+- **Candidate:** a perp DEX (`product = perp_dex`) whose points or activity programme pays a new token or has not paid yet, unless a source says the points did not come from trading. A programme paid in an existing token, or by a broader product, is not a candidate.
+- A candidate that paid a new token is **in the table** if it passes four tests: **allocation source** (a URL for the allocation), **TGE source** (a date and a URL), **price series** (a series in DefiLlama's free coins API) and **volume series** (one of the series read on 2026-11-25, or a venue's own public data). A page counts whether it is official or secondary; secondary pages are labelled and lower the row's `confidence`. Conflicting sources do not exclude: they become declared alternatives.
+- Each test gives **pass**, **fail** or **not checked**. A candidate with any fail or any not checked is in `data/excluded.csv`; the generated table below lists which.
+- A candidate with no token yet is a `not_yet` row; one that shut down or cancelled its token is `dead`, or `paid_unknown` if it paid something of undisclosed size.
+
+**Window rule.** Start = the start date stated on a loaded page, or one computed from stated dates (Orderly's weekly epochs), otherwise the first day of the volume series. End = the earlier of the stated end or snapshot date and the day before the TGE; a snapshot at 00:00 UTC on a day ends the window the day before. A different window stated by another source is kept as an alternative (`window_alt`).
+
+**Sources.** `--check` fails if a required source field of a row has no URL, if any CSV line has the wrong number of fields, if a window does not end before its TGE, or if any generated file or block is stale. A URL shows where a fact was looked for. A field that starts with `assumption:` means no page states the value and the URL shows where it was looked for; one that starts with `secondary:` means the value comes from a press or aggregator page. `--check` prints how many of each. A fee labelled `assumption` requires `confidence = low`.
 
 ## What the data shows
 
 <!-- TABLE:START -->
-| Program | TGE | Tokens to points (share liquid by day 30) | Volume in points window | Price: first-day close → day-30 mean (USD) | **USD per 1 M, day 30** | Range over declared alternatives | Fee cost per 1 M (base / cheap) | Beats base? | Beats cheap? | Confidence |
-|---|---|---|---|---|---|---|---|---|---|---|
-| **Aevo** | 2024-03-13 | 30 M AEVO | 32.3 B ³ | 3.23 → 2.116 | **1,964** | 0–4,008 | 1,400 / 750 | depends | depends | low |
-| **Drift** | 2024-05-16 | 120 M DRIFT | 22.0 B ³ | 0.2765 → 0.4561 | **2,488** | 0–2,488 | 850 / 250 | depends | depends | low |
-| **Zeta** | 2024-06-27 | 70 M ZEX | 8.6 B | 0.1878 → 0.04002 | **325** | 163–1,745 | 1,100 / 450 | depends | depends | low |
-| Orderly | 2024-08-26 | 92 M ORDER | 66.6 B | 0.2072 → 0.1536 | **212** | 87–286 | 900 / 370 | no | no | low |
-| Hyperliquid | 2024-11-29 | 310 M HYPE | 457.1 B | 6.51 → 26.84 | **18,203** | 2,207–45,913 | 950 / 350 | yes | yes | medium |
-| **SynFutures** | 2024-12-06 | 750 M F | 221.4 B | 0.1058 → 0.05253 | **178** | 89–358 | 900 / 250 | no | depends | low |
-| **Avantis** | 2025-09-09 | 125 M AVNT | 20.6 B | 0.2282 → 0.8099 | **4,917** | 693–5,033 | 1,200 / 850 | depends | depends | low |
-| **Aster** | 2025-09-17 | 704 M ASTER | 140.9 B | 0.6309 → 1.248 | **6,237** | 1,577–6,237 | 950 / 350 | yes | yes | low |
-| Lighter | 2025-12-30 | 250 M LIT | 1,307.4 B | 2.729 → 1.719 | **329** | 154–522 | 600 / 250 | no | depends | medium |
-| **Paradex** | 2026-03-05 | 250 M DIME | 233.8 B | 0.07219 → 0.02691 | **29** | 14–93 | 600 / 250 | no | no | medium |
-| **edgeX** | 2026-03-31 | 300 M EDGE | 882.7 B | 0.6567 → 1.227 | **417** | 93–417 | 980 / 402 | no | depends | low |
-| GRVT | 2026-07-30 | 280 M GRVT (40 %) | 367.4 B | 0.2444 → 0.1685 | **51** | 26–75 | 1,100 / 550 | no | no | low |
-| *11 programs with no token yet* | — | — | — | — | **0 so far** | — | — | no | no | — |
-| *4 shut down / token cancelled (Satori, Dango, Perennial, StandX)* | — | — | — | — | **0** ² | — | — | no | no | — |
+| Program | TGE | Tokens to points (share liquid by day 30) | Volume in points window | Price: first-day close → day-30 mean (USD) | **USD per 1 M, day 30** | Range | Fee cost per 1 M, base: point (range) | Fee cost per 1 M, cheap: point (range) | Beats base? | Beats cheap? | Confidence |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Aevo** | 2024-03-13 | 30 M AEVO | 32.3 B ³ | 3.23 → 2.116 | **1,964** | 0–4,008 | 1,400 (1,050–1,550) | 750 (600–950) | can't tell | can't tell | low |
+| **Drift** | 2024-05-16 | 120 M DRIFT | 22.0 B ³ | 0.2765 → 0.4561 | **2,488** | 0–2,488 | 850 (500–1,750) | 250 (100–1,250) | can't tell | can't tell | low |
+| **Zeta** | 2024-06-27 | 70 M ZEX | 8.6 B ³ | 0.1878 → 0.04002 | **325** | 0–1,745 | 1,100 (250–1,750) | 450 (100–1,250) | can't tell | can't tell | low |
+| Orderly | 2024-08-26 | 92 M ORDER | 66.6 B | 0.2072 → 0.1536 | **212** | 87–286 | 900 (250–1,350) | 370 (100–930) | can't tell | can't tell | low |
+| **Hyperliquid** | 2024-11-29 | 310 M HYPE | 457.1 B | 6.51 → 26.84 | **18,203** | 1,766–45,913 | 950 (500–1,100) | 350 (100–650) | yes | yes | medium |
+| **SynFutures** | 2024-12-06 | 750 M F | 221.4 B | 0.1058 → 0.05253 | **178** | 0–358 | 900 (550–1,050) | 250 (100–450) | no | can't tell | low |
+| **Avantis** | 2025-09-09 | 125 M AVNT | 20.6 B | 0.2282 → 0.8099 | **4,917** | 0–5,033 | 1,200 (850–1,350) | 850 (700–1,050) | can't tell | can't tell | low |
+| **Aster** | 2025-09-17 | 704 M ASTER | 140.9 B ³ | 0.6309 → 1.248 | **6,237** | 0–6,237 | 950 (250–1,450) | 350 (100–1,010) | can't tell | can't tell | low |
+| Lighter | 2025-12-30 | 250 M LIT | 1,307.4 B | 2.729 → 1.719 | **329** | 154–522 | 600 (250–850) | 250 (100–530) | can't tell | can't tell | medium |
+| **Paradex** | 2026-03-05 | 250 M DIME | 229.4 B | 0.07219 → 0.02691 | **29** | 0–94 | 600 (250–1,200) | 250 (100–810) | no | no | medium |
+| **edgeX** | 2026-03-31 | 300 M EDGE | 882.7 B | 0.6567 → 1.227 | **417** | 0–417 | 980 (250–1,510) | 402 (100–1,058) | can't tell | can't tell | low |
+| GRVT | 2026-07-30 | 280 M GRVT (40 %) | 367.4 B | 0.2444 → 0.1685 | **51** | 0–186 | 1,100 (250–1,750) | 550 (100–1,250) | no | can't tell | low |
+| *11 with no token yet: Extended, Ethereal (Meridian), Ostium, Pacifica, Vest, Hibachi, Reya, Bullpen, Nado, Variational, AFX* | — | — | — | — | **0 so far** | — | — | — | not yet | not yet | — |
+| *3 shut down or cancelled with no payout: Satori, Dango, Perennial* | — | — | — | — | **0** | — | — | — | no | no | — |
+| *1 cancelled the token and paid something of undisclosed size: StandX* | — | — | — | — | unknown | — | — | — | can't tell | can't tell | — |
 
-**Bold** program = the allocation also paid non-traders or non-volume activity (`upper_bound = yes`): an upper bound for a trader.
-Range = lowest and highest USD per 1 M over every declared alternative of the row (token count, window, price at day-30 mean, day-30 single close or first-day close, and half for limit 2). Beats? = `yes` if even the lowest value beats the highest cost alternative, `no` if even the highest does not beat the lowest cost, otherwise `depends`.
-² StandX paid a one-time stablecoin airdrop of undisclosed size instead of a token; it is counted as 0.
-³ Volume known to be incomplete (see the row's notes): the true figure is lower than shown by an unknown amount, so the range starts at 0.
+**Bold** program = a source shows the allocation also paid non-traders or non-volume activity (`upper_bound = yes`).
+Range = lowest and highest USD per 1 M over every combination of the inputs listed under "What the ranges vary". Beats? = `yes` if the lowest value is above the highest cost, `no` if the highest value is at or below the lowest cost, otherwise `can't tell`.
+³ Volume known to be incomplete or with days missing in the window (see the row's notes): the range starts at 0.
 
-Of 27 programs in the table, **12 have paid**, **11 have not paid yet** and **4 shut down or cancelled their token**. 8 more candidates paid a token but failed an inclusion test (`data/excluded.csv`).
+Of the 27 programs in `data/programs.csv`, **12 have paid**, **11 have not paid yet**, **3 shut down or cancelled with no payout** and **1 paid something of undisclosed size**.
 
-**Headline, with every declared uncertainty:** of the 12 that paid, between **2 and 6** beat the base fee cost and between **2 and 9** beat the optimistic cheap cost (as published: 5 and 7). The count depends on assumptions for Aevo, Drift, Avantis, Zeta (base) and Aevo, Drift, Avantis, Lighter, edgeX, SynFutures, Zeta (cheap). The counts are fragile; the order of magnitude in each row is the solid part.
+**Headline:** of the 12 programs that paid, **1** beat the base fee cost at every combination (Hyperliquid), **3** did not beat it at any, and for **8** the data can't tell (the weakest yes: Hyperliquid, lowest value 1,766 against a highest cost of 1,100). Against the optimistic cheap cost: **1** beat the cheap cost at every combination (Hyperliquid), **1** did not beat it at any, and for **10** the data can't tell (the weakest yes: Hyperliquid, lowest value 1,766 against a highest cost of 650). With every input at its point value, as published: 5 and 7. The point counts are not a finding; the yes and no rows are.
 
-| TGE year | Paid programs | Beat base (yes / depends) | Beat cheap (yes / depends) | USD per 1 M at day 30, sorted |
-|---|---|---|---|---|
-| 2024 | 6 | 1 / 3 | 1 / 4 | 178, 212, 325, 1,964, 2,488, 18,203 |
-| 2025 | 3 | 1 / 1 | 1 / 2 | 329, 4,917, 6,237 |
-| 2026 | 3 | 0 / 0 | 0 / 1 | 29, 51, 417 |
+What the ranges vary:
+- `tokens`: the token count, where a source gives another (`tokens_alt_m`).
+- `window`: the points window, where a source gives another (`window_alt`).
+- `price`: the price at the day-30 mean, the single day-30 close and the first-day close.
+- `side`: half of every value, for volume counted once while both sides earned points (limit 2).
+- `mixed`: for an allocation that also paid non-traders (`upper_bound = yes`), a lowest value at the sourced minimum trader share (`trader_share_min`), or 0 where none is sourced.
+- `incomplete`: a lowest value of 0 where the volume is known to be incomplete or has days missing in the window.
+- `unlock`: an unlocked share of 0 to 100 % where the unlock is labelled `assumption`.
+- `fee`: the venue fee: other sourced fees (`fee_alt_bps`), and 0 to 2x for a fee labelled `assumption`.
+- `maker`: 0 to 2x the 40 % maker stand-in where no maker fee is sourced.
+- `slippage`: slippage, an assumption: 0 to 2x.
+- `hedge`: the hedge fee over Hyperliquid's sourced schedules, and the hedge spread, an assumption, 0 to 2x.
 
-Median USD per 1 M at day 30: 373 among paid programs; 114.5 also counting as 0 every excluded candidate that meets the candidate definition and paid a token (Backpack, Bluefin, ZKX, MYX, KiloEx, Derive, VOOI, Aark Digital), an extreme lower bound for survivorship; 268.5 counting paid and shut-down programs. A median that also counts the 11 listed programs without a token as 0 is not given: it depends on how many such programs happen to be listed. In a sample this small any median moves a lot with one row.
+What they do not vary:
+- `volume_read`: a wrong volume sum: the sums cannot be re-checked without DefiLlama's paid API or permission (limit 1).
+- `other_recipients`: other recipients where no source shows them: `upper_bound = no` means none was found, not that there were none.
+- `wash`: inflated (wash-traded) volume, which lowers every value by an unknown amount.
+- `proportionality`: how points were weighted: the figure is an average per million, not what one farmer received.
+- `secondary`: values from secondary pages, which are used as stated (`secondary:` in the source field).
+- `costs_beyond_fees`: funding, capital, bridging, liquidation, platform risk and market impact when selling.
+- `later_prices`: prices after day 33.
+- `selection`: candidates not in the lists.
+
+Median USD per 1 M at day 30: 373 among the 12 paid programs; 325 also counting the 3 shut-down programs as 0. The 9 excluded candidates that paid a new token have no figure here and are in neither median. In a sample this small any median moves a lot with one row.
+
+Every non-zero figure divides by one of 12 volume sums that a reader cannot re-check without DefiLlama's paid API or its permission (limit 1).
 
 Facts computed from the table:
 - Paid airdrops ranged from 29 (Paradex) to 18,203 (Hyperliquid) USD per 1 M at day 30; 7 of 12 paid less than 1,000.
-- Beat the base fee cost under every declared alternative: Hyperliquid, Aster; of these, Aster is an upper bound or `low` confidence.
-- Of the 4 paid programs whose allocation went to traders only (Hyperliquid, Lighter, GRVT, Orderly), 1 beat the base cost under every alternative.
-- Of the 6 paid programs with more than 200 B USD of volume in the points window, 1 beat the base cost under every alternative (Hyperliquid).
-- Days with no value in the volume series inside the window (counted as zero): Aster 12, Zeta 7.
-- 2024: 6 paid; beat base: 1 yes, 3 depends; beat cheap: 1 yes, 4 depends.
-- 2025: 3 paid; beat base: 1 yes, 1 depends; beat cheap: 1 yes, 2 depends.
-- 2026: 3 paid; beat base: 0 yes, 0 depends; beat cheap: 0 yes, 1 depends.
+- For 9 of 12 paid rows no loaded page states that points were earned by trading volume (Hyperliquid, Drift, Avantis, Lighter, Paradex, edgeX, GRVT, SynFutures, Zeta); their figure is per million of volume all the same.
+- Days with no value in the volume series inside the window (counted as zero; the range starts at 0): Aster 12, Zeta 7.
 <!-- TABLE:END -->
 
-Full columns, including the implied FDV at first-day close and at day 30 where the supply is known, are in [`tables/usd_per_million.csv`](tables/usd_per_million.csv) and the inputs in [`data/programs.csv`](data/programs.csv). For the value at today's prices, run `python3 scripts/build_tables.py --today`, which writes `tables/today.csv`.
+### Candidates not in the table
+
+<!-- EXCLUDED:START -->
+| Candidate | Reward | Place under the rule | Tests failed | Tests not checked |
+|---|---|---|---|---|
+| Backpack | new token | excluded | volume series | price series |
+| Bluefin | new token | excluded | volume series | price series |
+| ZKX | new token | excluded | price series, volume series | allocation source, TGE source |
+| MYX | new token | excluded | volume series | — |
+| Jupiter (Jupuary 2025) | existing token | not a candidate | candidate definition: not a perp DEX; rewards in an existing token | — |
+| dYdX v4 | existing token | not a candidate | candidate definition: rewards in an existing token | — |
+| Kinto | new token | not a candidate | candidate definition: not a perp DEX | — |
+| KiloEx | new token | excluded | TGE source, volume series | — |
+| Derive | new token | excluded | volume series | allocation source, TGE source, price series |
+| Parcl | new token | not a candidate | candidate definition: a source says points did not come from trading | — |
+| ApeX Omni | existing token | not a candidate | candidate definition: rewards in an existing token | — |
+| VOOI | new token | excluded | volume series | TGE source, price series |
+| LogX | new token | excluded | volume series | TGE source, price series |
+| Aark Digital | new token | excluded | allocation source, volume series | TGE source, price series |
+
+9 of the 9 excluded candidates with a new token fail the volume series test. That test is a property of this repo's data access (one of the series read on 2026-11-25, or a venue's own public data), not of the programme.
+Named in review and not evaluated (9): RollX, DESK, Merkle Trade, Polynomial, IntentX, Storm Trade, BSX, Drift FUEL, Decibel (`data/not_evaluated.csv`). The lists are not a census.
+<!-- EXCLUDED:END -->
+
+Full columns, including the implied FDV at day 30 where the supply is known, are in [`tables/usd_per_million.csv`](tables/usd_per_million.csv); the inputs are in [`data/programs.csv`](data/programs.csv) and [`data/derived.csv`](data/derived.csv). The figures use prices around day 30; today's prices can be far lower.
 
 ## Use it
 
-Python 3.9+ standard library only. No installs and no API keys. Without a local `cache/` the tables are built from `data/derived.csv` and `--check` says that nothing was re-derived. With `cache/prices/` (from `fetch_prices.py --all`) it re-derives every price and compares; volume sums are re-derived only if you put a legitimately obtained series in `cache/volume/`. The `check` workflow on pull requests has no cache, so it cannot detect an edited volume in `data/derived.csv`: review such changes by hand.
+Python 3.9 or later, standard library only. No installs and no API keys. From a fresh clone:
 
 ```bash
-python3 scripts/build_tables.py --check        # every row sourced; tables and README match data/
-python3 -m unittest discover -s tests          # unit tests
-python3 scripts/fetch_prices.py --id lighter --tge 2025-12-30   # prices for any token; prints only
+python3 scripts/build_tables.py --check
+python3 -m unittest discover -s tests
 ```
 
-To re-download prices into a local, untracked `cache/` and re-check every price in `data/derived.csv`:
-```bash
-python3 scripts/fetch_prices.py --all          # prices from DefiLlama's free coins API into cache/prices/
-python3 scripts/build_tables.py --check        # re-derives what is in cache/ and compares; says how many rows it re-derived
-python3 scripts/build_tables.py --today        # value at today's prices into tables/today.csv (needs the step above)
-```
-Volume sums can be re-checked only with a legitimately obtained daily series in `cache/volume/<slug>.csv` (columns `date,volume_usd_thousands`, any date range that covers the window): `--check` then compares the window sum and the SHA-256 of the window slice with `data/derived.csv`.
+`--check` writes nothing. Without a local `cache/` it checks the data and the generated text and says that nothing was re-derived from raw data. `./check.sh` runs both commands and then repeats the commands of this section in a fresh copy of the tracked files.
 
 **Calculator: a known airdrop.** The numbers below are Lighter's row: 250 M tokens, a day-30 mean price of 1.719 USD, 1,307,421 M USD of volume and zero fees.
 
@@ -103,13 +149,16 @@ Volume sums can be re-checked only with a legitimately obtained daily series in 
 python3 scripts/usd_per_million.py --tokens-m 250 --price 1.719 --volume-m 1307421 --taker-fee-bps 0
 ```
 ```
+usd_per_m: 329
 cost_base_per_m: 600
+cost_base_range: 250-750
 cost_cheap_per_m: 250
+cost_cheap_range: 100-450
+verdict_base: can't tell
+verdict_cheap: can't tell
 unlocked_pct: 100.0
 mode: known_airdrop
-usd_per_m: 329
-beats_base: False
-beats_cheap: True
+note: the verdicts vary the cost assumptions only; run once per alternative of your own inputs
 ```
 
 **Calculator: a program with no token yet.** This program is invented: 30 % of a 1,000 M supply goes to points, 8 M points so far, 200,000 per week, 20,000 M USD of volume in the last 30 days, and 26 more weeks before TGE.
@@ -119,43 +168,54 @@ python3 scripts/usd_per_million.py --points-share 0.30 --supply-m 1000 --points-
   --points-per-week 200000 --volume-30d-m 20000 --taker-fee-bps 2 --weeks-to-tge 26
 ```
 ```
-  FDV      200 M ->     195 USD per 1 M volume  (beats base: False, cheap: False)
-  FDV      500 M ->     487 USD per 1 M volume  (beats base: False, cheap: True)
-  FDV    1,000 M ->     974 USD per 1 M volume  (beats base: True, cheap: True)
-  FDV    2,000 M ->   1,948 USD per 1 M volume  (beats base: True, cheap: True)
+  FDV      200 M ->     195 USD per 1 M volume  (base: no, cheap: can't tell)
+  FDV      500 M ->     487 USD per 1 M volume  (base: can't tell, cheap: can't tell)
+  FDV    1,000 M ->     974 USD per 1 M volume  (base: yes, cheap: yes)
+  FDV    2,000 M ->   1,948 USD per 1 M volume  (base: yes, cheap: yes)
 breakeven_fdv_m_base: 821
 breakeven_fdv_m_cheap: 339
 ```
 (output trimmed to the scenario lines)
 
-**With Claude Code.** Open this folder and ask, for example, *"Did farming points on <platform> pay?"* or *"What FDV would <platform>'s token need for farming to break even?"* The skill in [`.claude/skills/airdrop-usd-per-million/SKILL.md`](.claude/skills/airdrop-usd-per-million/SKILL.md) tells Claude how to collect sourced inputs, run the calculator, compare the result with this dataset, and state the limits. Other agents: see [`AGENTS.md`](AGENTS.md).
+**Prices for any token** (calls DefiLlama's free coins API and prints; writes nothing): `python3 scripts/fetch_prices.py --id lighter --tge 2025-12-30`.
+
+**Re-checking the derived figures.** `python3 scripts/fetch_prices.py --all` downloads prices into an untracked `cache/prices/`; `--check` then re-derives each price and checksum whose raw file is in `cache/prices/`, compares it with `data/derived.csv` and says how many rows it re-derived. Volume sums are re-derived only from a series you may use, saved as `cache/volume/<slug>.csv` with columns `date,volume_usd_thousands` and any date range that covers the window; `--check` then compares the window sum and the SHA-256 of the window slice. The `check` workflow has no cache, so it cannot detect an edited volume in `data/derived.csv`: review such changes by hand.
+
+**With Claude Code.** Open this folder and ask, for example, *"Did farming points on <platform> pay?"* or *"What FDV would <platform>'s token need for farming to break even?"* The skill in [`.claude/skills/airdrop-usd-per-million/SKILL.md`](.claude/skills/airdrop-usd-per-million/SKILL.md) tells Claude how to collect sourced inputs, run the calculator, compare the result with this dataset, and state the limits. Other agents: see [`AGENTS.md`](AGENTS.md). What reviewers tried and what it did: [`ATTACKS.md`](ATTACKS.md).
 
 ## Method
 
 - **USD per 1 M** = tokens to points × share unlocked by day 30 × price ÷ volume in USD millions.
-- **Volume**: the sum of the daily perps series over the row's `window` (see limit 1).
-- **Prices**: DefiLlama coins API, by CoinGecko id. The "close" of a day is the price point nearest 00:00 UTC of the next day (within 6 hours). "First-day close" is the close of the TGE day. "Day 30" is the mean of the closes for days TGE+27 to TGE+33. A single day can move a lot (Lighter's day-29 and day-30 closes differ by 19 %), which is why the mean is used.
-- **Fee cost per 1 M** = (venue taker fee + 1 bp slippage + 5 bps hedge) × 100 USD, per 1 M of volume (one side). **Cheap** = (venue maker fee, or 40 % of the taker fee where no maker fee is sourced, + 1 bp + 1.5 bps maker hedge) × 100 USD.
-- **Verdicts** (`yes` / `no` / `depends`) are computed over every declared alternative of a row; see the notes under the table.
+- **Volume**: the sum of the daily perps series over the row's window (limit 1).
+- **Prices**: DefiLlama coins API, by CoinGecko id. The "close" of a day is the price point nearest 00:00 UTC of the next day, within 6 hours; it is not an exchange's daily close. "First-day close" is the close of the TGE day. "Day 30" is the mean of the closes for days TGE+27 to TGE+33.
+- **Fee cost per 1 M**, point value: base = (venue taker fee + 1 bp slippage + 4.5 bps hedge fee + 0.5 bp hedge spread) × 100 USD; cheap = (venue maker fee, or 40 % of the taker fee where no maker fee is sourced, + 1 bp + 1.5 bps maker hedge) × 100 USD. The ranges use the values in [`data/cost_model.json`](data/cost_model.json).
+- **Verdicts** are computed over every combination of the varied inputs; see the notes under the table.
 
 ## Contributing
 
-Corrections that come with a better source are the most useful contribution. To add a program:
-1. Check the candidate against the inclusion rule; if it fails, add it to `data/excluded.csv` with the failing input and a link.
-2. Otherwise add a row to `data/programs.csv` with a URL in every source column.
-3. Put a volume series you may use in `cache/volume/<slug>.csv` (not committed), run `python3 scripts/fetch_prices.py --all`, then `python3 scripts/build_tables.py --derive` (it updates only rows whose raw data is in `cache/` and keeps the rest) and `--check`, and open a pull request.
-
-The `check` workflow runs `--check` and the tests on every pull request.
+Corrections that come with a better source are the most useful contribution. To add a candidate:
+1. Add it to `data/excluded.csv` with what you found for each test (`unchecked` where you did not look, `none` where a search found nothing). `--check` says whether the rule puts it in the table.
+2. If it passes every test, move it to `data/programs.csv` with a URL in every source column, put a volume series you may use in `cache/volume/<slug>.csv` (not committed), run `python3 scripts/fetch_prices.py --all`, `python3 scripts/build_tables.py --derive` and `python3 scripts/build_tables.py --check`, and open a pull request.
 
 ## Data and terms
 
-- **DefiLlama.** Its Terms of Use (https://defillama.com/terms, effective 2025-06-24) license the site "for personal, non-commercial purposes" (clause 7). Clause 8 says you agree not to, among other things: "transfer or "mirror" the materials on another server" (8.4); "republish the data in any form without permission" (8.7); "programmatically access any API other than our official public API" (8.9); "copy, scrape, harvest or otherwise exploit the Content & Data for commercial purposes without prior written consent" (8.10); and "use robots, spiders or other automated means to access the Site for any purpose" (8.12). Clause 14 sets liquidated damages of up to USD 100,000 per violation. Its API docs (https://api-docs.defillama.com/) list `coins.llama.fi` among the free hosts; derivatives volume is served by the paid API.
-- **What this repo does.** It does not redistribute DefiLlama's daily series or raw price files, and it ships no tool that reads DefiLlama's web pages. The 12 volume sums were obtained on 2026-11-25 by reading the public protocol pages with a browser script (see limit 1); `fetch_prices.py` calls the free coins API. It publishes, per program, one window sum, two prices, their dates and SHA-256 checksums, each attributed to DefiLlama. **No written permission from DefiLlama has been obtained.** Whether the 2026-11-25 reading and these derived figures are compatible with clauses 7, 8.7, 8.10 and 8.12 is not settled here and is not a legal opinion.
-- **CoinGecko.** Prices are requested from DefiLlama's coins API by CoinGecko ids. CoinGecko's own API terms (https://www.coingecko.com/en/api_terms) restrict redistribution of data obtained from CoinGecko's API; they say nothing about prices served by a third party, and this repo does not call CoinGecko's API. Whether DefiLlama's coins prices originate from CoinGecko was not confirmed.
-- Using `fetch_prices.py` is subject to those providers' terms; you are responsible for complying with them.
+- **Where each number comes from, and who can check it.**
+
+  | Input | Source | Can a reader check it? |
+  |---|---|---|
+  | Allocation, TGE date, unlock, window dates, fees | the URL in the row's source field | Yes: open the URL. Fields labelled `assumption:` state no value. |
+  | Prices (first-day close, day-30 mean and close) | DefiLlama's free coins API (`coins.llama.fi`) | Yes: `fetch_prices.py --all`, then `build_tables.py --check` |
+  | Volume sums (`data/derived.csv`) | DefiLlama daily perps series, read on 2026-11-25 from its public protocol pages with a browser script | Only with DefiLlama's paid API or its permission: save the series as `cache/volume/<slug>.csv`, then `build_tables.py --check` compares sum and checksum |
+  | Fee cost | `data/cost_model.json` | Yes: each value names its source or says it is an assumption |
+
+- **DefiLlama.** Its Terms of Use (https://defillama.com/terms, effective 2025-06-24) license the site "for personal, non-commercial purposes" (clause 7). Clause 8 says you agree not to, among other things: "transfer or "mirror" the materials on another server" (8.4); "republish the data in any form without permission" (8.7); "programmatically access any API other than our official public API" (8.9); "copy, scrape, harvest or otherwise exploit the Content & Data for commercial purposes without prior written consent" (8.10); and "use robots, spiders or other automated means to access the Site for any purpose" (8.12). Clause 14 sets "liquidated damages up to USD 100,000 per violation, or the amount of actual damages proven, whichever is greater". Its API docs (https://api-docs.defillama.com/) list `coins.llama.fi` among the free hosts; derivatives volume is served by the paid API.
+- **What this repo does.** It does not redistribute DefiLlama's daily series or raw price files, and it ships no tool that reads DefiLlama's web pages. The volume sums were read on 2026-11-25 with a browser script, as limit 1 says; `fetch_prices.py` calls the free coins API. Per program it publishes one window sum, two prices, their dates and SHA-256 checksums, each attributed to DefiLlama.
+- **Permission.** Written permission to publish these derived figures was requested from DefiLlama on 2026-11-26. No permission that a reader can check is recorded in this repository.
+- **CoinGecko.** Prices are requested from DefiLlama's coins API by CoinGecko ids. CoinGecko's own API terms (https://www.coingecko.com/en/api_terms) restrict redistribution of data obtained from CoinGecko's API; this repo does not call CoinGecko's API. Whether DefiLlama's coins prices originate from CoinGecko was not confirmed.
+- Using `fetch_prices.py` is subject to DefiLlama's terms; you are responsible for complying with them.
 
 ## License
 
 - Code: [MIT](LICENSE).
-- Curated data (`data/programs.csv`, `data/excluded.csv`, `data/cost_model.json`): [CC BY 4.0](LICENSE-DATA). Credit "airdrop-ledger".
-- `data/derived.csv` and `tables/` contain figures derived from DefiLlama data. They are offered under CC BY 4.0 **only as far as this repo's own contribution goes**; the underlying data stays subject to DefiLlama's terms (see "Data and terms").
+- Curated data (`data/programs.csv`, `data/excluded.csv`, `data/not_evaluated.csv`, `data/cost_model.json`): [CC BY 4.0](LICENSE-DATA). Credit "airdrop-ledger".
+- `data/derived.csv` and `tables/` hold figures derived from DefiLlama data. This repository does not license them for reuse; see "Data and terms".

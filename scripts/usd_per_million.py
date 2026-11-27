@@ -12,15 +12,18 @@ Program with no token yet (invented example: 30 % of 1,000 M tokens to points,
 
 All money in USD; *_m arguments are in millions.
 """
-import argparse, json, pathlib, sys
+import argparse, json, math, pathlib, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import build_tables as bt  # noqa: E402  (same cost model and verdict rule as the tables)
 
 
 def cost_per_m(fee_bps, cm, maker_bps=None):
-    cheap_fee = maker_bps if maker_bps is not None else fee_bps * cm["cheap"]["venue_fee_multiplier"]
-    return {"base": round((fee_bps + cm["slippage_bps"] + cm["base"]["hedge_bps"]) * 100),
-            "cheap": round((cheap_fee + cm["slippage_bps"] + cm["cheap"]["hedge_bps"]) * 100)}
+    """Point cost and (lo, hi) range per 1 M, from data/cost_model.json, exactly as build_tables.py computes them."""
+    r = {"taker_fee_bps": str(fee_bps), "maker_fee_bps": "" if maker_bps is None else str(maker_bps), "fee_alt_bps": "", "fee_source": ""}
+    base, cheap, b, c = bt.costs(r, cm)
+    return {"base": base, "cheap": cheap, "base_range": b, "cheap_range": c}
 
 
 def parse(argv):
@@ -44,6 +47,9 @@ def parse(argv):
     a.add_argument("--json", action="store_true")
     x = a.parse_args(argv)
 
+    for name, v in vars(x).items():
+        if isinstance(v, float) and not math.isfinite(v):
+            a.error(f"--{name.replace('_', '-')} must be a finite number")
     known = [x.tokens_m, x.price, x.volume_m]
     scen = [x.points_share, x.points_so_far, x.points_per_week, x.volume_30d_m]
     has_k, has_s = any(v is not None for v in known), any(v is not None for v in scen)
@@ -75,20 +81,26 @@ def parse(argv):
         x.fdv = [float(f) for f in x.fdv_m.split(",")]
     except ValueError:
         a.error("--fdv-m must be comma-separated numbers")
-    if any(f <= 0 for f in x.fdv):
+    if any(not math.isfinite(f) or f <= 0 for f in x.fdv):
         a.error("--fdv-m values must be greater than 0")
     return x
 
 
 def compute(x):
-    cm = json.load(open(ROOT / "data/cost_model.json"))
+    cm = json.loads((ROOT / "data/cost_model.json").read_text())
     c = cost_per_m(x.taker_fee_bps, cm, x.maker_fee_bps)
-    res = {"cost_base_per_m": c["base"], "cost_cheap_per_m": c["cheap"], "unlocked_pct": x.unlocked_pct}
+    vb = lambda v: bt.verdict(v, v, *c["base_range"])
+    vc = lambda v: bt.verdict(v, v, *c["cheap_range"])
+    res = {"cost_base_per_m": c["base"], "cost_base_range": "%d-%d" % c["base_range"],
+           "cost_cheap_per_m": c["cheap"], "cost_cheap_range": "%d-%d" % c["cheap_range"]}
     liquid = x.unlocked_pct / 100
     if x.tokens_m is not None:
         v = x.tokens_m * liquid * 1e6 * x.price / x.volume_m
-        res.update(mode="known_airdrop", usd_per_m=round(v), beats_base=v > c["base"], beats_cheap=v > c["cheap"])
+        res = {"usd_per_m": round(v), **res, "verdict_base": vb(v), "verdict_cheap": vc(v),
+               "unlocked_pct": x.unlocked_pct, "mode": "known_airdrop",
+               "note": "the verdicts vary the cost assumptions only; run once per alternative of your own inputs"}
         return res
+    res["unlocked_pct"] = x.unlocked_pct
     tokens = x.points_share * x.supply_m * 1e6 * liquid
     total_points = x.points_so_far + x.points_per_week * x.weeks_to_tge
     tokens_per_point = tokens / total_points
@@ -97,10 +109,11 @@ def compute(x):
     scen = []
     for f in x.fdv:
         v = usd_per_m_per_usd_fdv * f * 1e6
-        scen.append({"fdv_m": f, "usd_per_m": round(v), "beats_base": v > c["base"], "beats_cheap": v > c["cheap"]})
+        scen.append({"fdv_m": f, "usd_per_m": round(v), "verdict_base": vb(v), "verdict_cheap": vc(v)})
     res.update(mode="scenario", weeks_to_tge=x.weeks_to_tge, points_at_tge=round(total_points),
                tokens_per_point=round(tokens_per_point, 4), points_per_m_now=round(points_per_m_now, 4),
                scenarios=scen,
+               breakeven_note="breakeven FDVs use the point costs",
                breakeven_fdv_m_base=round(c["base"] / usd_per_m_per_usd_fdv / 1e6),
                breakeven_fdv_m_cheap=round(c["cheap"] / usd_per_m_per_usd_fdv / 1e6),
                caveat=("Assumes no more points after today: the breakeven is a floor. Re-run with --weeks-to-tge."
@@ -116,7 +129,7 @@ def main(argv=None):
     for k, v in res.items():
         if k == "scenarios":
             for s in v:
-                print(f"  FDV {s['fdv_m']:>8,.0f} M -> {s['usd_per_m']:>7,} USD per 1 M volume  (beats base: {s['beats_base']}, cheap: {s['beats_cheap']})")
+                print(f"  FDV {s['fdv_m']:>8,.0f} M -> {s['usd_per_m']:>7,} USD per 1 M volume  (base: {s['verdict_base']}, cheap: {s['verdict_cheap']})")
         else:
             print(f"{k}: {v}")
     return res

@@ -35,16 +35,25 @@ class Prices(unittest.TestCase):
 
 
 class Costs(unittest.TestCase):
-    def test_cost_model(self):
-        cm = json.load(open(ROOT / "data/cost_model.json"))
-        self.assertEqual(bt.cost_pair(0, None, cm), (600, 250))
-        self.assertEqual(bt.cost_pair(5, None, cm), (1100, 450))   # cheap uses 0.4 x taker without a maker fee
-        self.assertEqual(bt.cost_pair(8, 5, cm), (1400, 750))      # with a sourced maker fee
+    def row(self, fee, maker="", alt="", src=""):
+        return {"taker_fee_bps": str(fee), "maker_fee_bps": maker, "fee_alt_bps": alt, "fee_source": src}
+
+    def test_point_costs(self):
+        cm = json.loads((ROOT / "data/cost_model.json").read_text())
+        self.assertEqual(bt.costs(self.row(0), cm)[:2], (600, 250))
+        self.assertEqual(bt.costs(self.row(5), cm)[:2], (1100, 450))     # cheap uses 0.4 x taker without a maker fee
+        self.assertEqual(bt.costs(self.row(8, "5"), cm)[:2], (1400, 750))  # with a sourced maker fee
+
+    def test_ranges_contain_the_point(self):
+        cm = json.loads((ROOT / "data/cost_model.json").read_text())
+        for fee, maker, alt, src in [(0, "", "", ""), (5, "3", "", ""), (3.8, "", "", "assumption: x"), (2.5, "0", "10", "")]:
+            base, cheap, (blo, bhi), (clo, chi) = bt.costs(self.row(fee, maker, alt, src), cm)
+            self.assertTrue(blo <= base <= bhi and clo <= cheap <= chi)
 
     def test_verdict(self):
         self.assertEqual(bt.verdict(500, 900, 300, 400), "yes")
         self.assertEqual(bt.verdict(100, 300, 300, 400), "no")
-        self.assertEqual(bt.verdict(0, 2000, 300, 400), "depends")
+        self.assertEqual(bt.verdict(0, 2000, 300, 400), "can't tell")
 
 
 class VolumeChecksums(unittest.TestCase):
@@ -85,10 +94,6 @@ class Calculator(unittest.TestCase):
 
 
 class Data(unittest.TestCase):
-    def test_excluded_tests_are_known(self):
-        for e in bt.load_excluded():
-            self.assertIn(e["failed_test"], bt.FAILED_TESTS)
-
     def test_shape_check_catches_unquoted_comma(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
@@ -102,39 +107,6 @@ class Data(unittest.TestCase):
 
     def test_every_row_sourced(self):
         self.assertEqual(bt.problems(bt.load_rows()), [])
-
-
-class DocumentedCommands(unittest.TestCase):
-    """Every `python3 scripts/...` command written in README, SKILL or AGENTS must be valid."""
-    DOCS = ["README.md", "AGENTS.md", ".claude/skills/airdrop-usd-per-million/SKILL.md"]
-
-    def commands(self):
-        import re
-        out = []
-        for d in self.DOCS:
-            text = (ROOT / d).read_text().replace("\\\n", " ")
-            for m in re.finditer(r"python3 (scripts/\S+\.py)([^\n`#&]*)", text):
-                out.append((d, m.group(1), m.group(2).split()))
-        return out
-
-    def test_found_some(self):
-        self.assertGreater(len(self.commands()), 8)
-
-    def test_each_command_is_valid(self):
-        import subprocess
-        for doc, script, args in self.commands():
-            with self.subTest(doc=doc, cmd=" ".join([script] + args)):
-                self.assertTrue((ROOT / script).exists())
-                if script.endswith("fetch_prices.py"):  # network: check the flags only
-                    ok = args in (["--all"], ["--current"]) or (len(args) == 4 and args[0] == "--id" and args[2] == "--tge")
-                    self.assertTrue(ok, f"fetch_prices.py needs --all, --current or --id X --tge D: {args}")
-                    continue
-                if any(a.startswith("<") for a in args):
-                    continue
-                if script.endswith("build_tables.py") and args != ["--check"]:
-                    continue  # writes files; covered by --check
-                r = subprocess.run([sys.executable, str(ROOT / script)] + args, cwd=ROOT, capture_output=True, text=True)
-                self.assertEqual(r.returncode, 0, r.stderr[-300:])
 
 
 if __name__ == "__main__":

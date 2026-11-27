@@ -1,15 +1,14 @@
 Curated data in this repository is licensed under the Creative Commons Attribution 4.0
 International License (CC BY 4.0). This covers:
 
-  data/programs.csv, data/excluded.csv, data/cost_model.json
+  data/programs.csv, data/excluded.csv, data/not_evaluated.csv, data/cost_model.json
 
 You may share and adapt it for any purpose if you credit "airdrop-ledger", link to the license
 and say whether you changed it. Full legal text: https://creativecommons.org/licenses/by/4.0/legalcode
 
-data/derived.csv and tables/ contain figures derived from DefiLlama data (window sums of daily
-perps volume and token prices from DefiLlama's coins API). The CC BY grant covers only this
-repository's own contribution to those files; the underlying data remains subject to DefiLlama's
-Terms of Use (https://defillama.com/terms). This repository does not redistribute DefiLlama's raw
-series. See README, "Data and terms".
+data/derived.csv and tables/ hold figures derived from DefiLlama data (window sums of daily perps
+volume, and token prices from DefiLlama's coins API). This repository does not license those files
+for reuse: the underlying data is subject to DefiLlama's Terms of Use (https://defillama.com/terms).
+See README, "Data and terms".
 
 Facts in each row (allocations, dates, fees) remain attributable to the sources linked in that row.

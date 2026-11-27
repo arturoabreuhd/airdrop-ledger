@@ -2,11 +2,10 @@
 """Fetch daily token prices around each airdrop (TGE) from the free DefiLlama coins API.
 
 Writes cache/prices/<coingecko_id>.json with raw [unix_timestamp, price] points
-(TGE day .. TGE + 40 days) plus the current price. Standard library only.
+(TGE day .. TGE + 40 days). Standard library only.
 
-    python3 scripts/fetch_prices.py --all      # re-download all paid programs (rewrites cache/prices/)
-    python3 scripts/fetch_prices.py --current  # only refresh the "today" price (rewrites cache/prices/)
-    python3 scripts/fetch_prices.py --id lighter --tge 2025-12-30   # any token: print first-day close and day-30 mean
+    python3 scripts/fetch_prices.py --all      # re-download all paid programs (rewrites cache/prices/, untracked)
+    python3 scripts/fetch_prices.py --id lighter --tge 2025-12-30   # any token: print first-day close and day-30 mean; writes nothing
 """
 import csv, datetime as dt, json, pathlib, sys, time, urllib.request
 
@@ -49,7 +48,7 @@ def one(cid, tge):
 
 
 def main():
-    known = {"--all", "--current", "--id", "--tge"}
+    known = {"--all", "--id", "--tge"}
     flags = [x for x in sys.argv[1:] if x.startswith("-")]
     if not flags or any(f not in known for f in flags) or ("--tge" in flags) != ("--id" in flags):
         sys.exit(__doc__)
@@ -59,30 +58,22 @@ def main():
             return one(a[a.index("--id") + 1], a[a.index("--tge") + 1])
         except (IndexError, ValueError):
             sys.exit("usage: fetch_prices.py --id <coingecko_id> --tge YYYY-MM-DD")
-    only_current = "--current" in sys.argv
-    rows = list(csv.DictReader(open(ROOT / "data/programs.csv", newline="")))
-    paid = [r for r in rows if r["status"] == "paid"]
-    ids = ",".join(f"coingecko:{r['coingecko_id']}" for r in paid)
-    current = get(f"{API}/prices/current/{ids}")["coins"]
+    if flags != ["--all"]:
+        sys.exit(__doc__)
+    with open(ROOT / "data/programs.csv", newline="") as f:
+        paid = [r for r in csv.DictReader(f) if r["status"] == "paid"]
     for r in paid:
         cid = r["coingecko_id"]
         path = ROOT / "cache/prices" / f"{cid}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
-        old = json.loads(path.read_text()) if path.exists() else {}
-        out = {"coingecko_id": cid, "source": f"{API}/chart/coingecko:{cid}", "points": old.get("points", [])}
-        if not only_current or not out["points"]:
-            d = dt.date.fromisoformat(r["tge_date"])
-            t0 = int(dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc).timestamp())
-            j = get(f"{API}/chart/coingecko:{cid}?start={t0}&span=41&period=1d")
-            pts = j["coins"].get(f"coingecko:{cid}", {}).get("prices", [])
-            out["points"] = [[p["timestamp"], p["price"]] for p in pts]
-            time.sleep(1)
-        c = current.get(f"coingecko:{cid}")
-        if c:
-            out["current"] = {"timestamp": c["timestamp"], "price": c["price"],
-                              "source": f"{API}/prices/current/coingecko:{cid}"}
+        d = dt.date.fromisoformat(r["tge_date"])
+        t0 = int(dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc).timestamp())
+        j = get(f"{API}/chart/coingecko:{cid}?start={t0}&span=41&period=1d")
+        pts = j["coins"].get(f"coingecko:{cid}", {}).get("prices", [])
+        out = {"coingecko_id": cid, "source": f"{API}/chart/coingecko:{cid}", "points": [[p["timestamp"], p["price"]] for p in pts]}
         path.write_text(json.dumps(out, indent=1) + "\n")
-        print(f"{cid:16s} points={len(out['points']):3d} current={out.get('current', {}).get('price')}")
+        print(f"{cid:16s} points={len(out['points']):3d}")
+        time.sleep(1)
 
 
 if __name__ == "__main__":
